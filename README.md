@@ -10,4 +10,21 @@ A free browser game for young kids to learn ABCs, numbers, animals and their sou
 
 ## Sound credits
 
-Animal sounds in `sounds/` are trimmed clips from the [ESC-50 dataset](https://github.com/karolpiczak/ESC-50) by Karol J. Piczak, originally from [freesound.org](https://freesound.org), licensed [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/). Freesound source IDs: cow 58277, dog 32318, cat 47819, pig 208757, sheep 57795, chicken 5996, rooster 27724, frog 15689, bird 38560, bee 17585. Non-commercial use only.
+Animal sounds in `sounds/` are trimmed clips from [BigSoundBank](https://bigsoundbank.com) by Joseph Sardin, released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain). No attribution is required, but thank you, Joseph.
+
+| Animal | BigSoundBank sound |
+|---|---|
+| Cow | [#2383 Cow moos #3](https://bigsoundbank.com/cow-moos-3-s2383.html) |
+| Dog | #2955 Barking dog #3 |
+| Cat | #1890 Meow Cat #2 |
+| Pig | #1658 Grumpy pig, with the mouth #1 (a person imitating a pig) |
+| Sheep | #2343 Sheep #1 |
+| Horse | #0863 Horse Neighing #3 |
+| Duck | #0276 Ducks |
+| Goat | #0279 Bleating Goat #1 |
+| Chicken | #0976 Hen lays #2 |
+| Rooster | #0440 Cock Song #1 |
+| Frog | #0819 One frog |
+| Owl | #3459 Tawny Owl #3 |
+| Bird | #1670 Robin #4 |
+| Bee | #0101 Solitary Bees or Flies |
