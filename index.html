@@ -12,6 +12,13 @@
   header h1 { font-size: clamp(22px, 5vw, 34px); letter-spacing: 1px; }
   .hbtn { font: inherit; font-size: 22px; background: #fff; border: 3px solid #3b2f63; border-radius: 14px; padding: 4px 12px; cursor: pointer; }
   #stars { font-size: 22px; font-weight: bold; }
+  header > div { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+  @media (max-width: 480px) {
+    header { padding: 10px; gap: 6px; }
+    header h1 { font-size: 19px; letter-spacing: 0; white-space: nowrap; }
+    .hbtn { font-size: 18px; padding: 2px 7px; border-width: 2px; }
+    #stars, #timer { font-size: 16px; }
+  }
   main { max-width: 900px; margin: 0 auto; padding: 18px 14px 40px; }
   .hidden { display: none !important; }
 
@@ -36,6 +43,13 @@
   .card .emoji { font-size: 46px; line-height: 1.1; }
   .card .lbl { font-size: 20px; font-weight: bold; }
   .card .letter { font-size: 44px; font-weight: bold; }
+  /* Animals: big pictures, 3 per row on phones, 4 on wider screens */
+  .grid.big { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (min-width: 640px) { .grid.big { grid-template-columns: repeat(4, 1fr); } }
+  .grid.big .card { min-height: 0; aspect-ratio: 1 / 1.1; padding: 6px; }
+  .grid.big .card .emoji { font-size: clamp(64px, 18vw, 120px); }
+  .grid.big .card .lbl { font-size: clamp(18px, 4.5vw, 26px); }
+  .choices.big .card .emoji { font-size: clamp(80px, 22vw, 120px); }
   .card svg { width: 70px; height: 70px; }
 
   /* Quiz */
@@ -248,7 +262,7 @@
       after: it => `${it.n}! ${it.word}`
     },
     animals: {
-      title: 'Animals', icon: '🐮', color: '#51cf66', items: ANIMALS,
+      title: 'Animals', icon: '🐮', color: '#51cf66', items: ANIMALS, bigCards: true,
       learnCard: it => [h('div', { class: 'emoji' }, it.emoji), h('div', { class: 'lbl' }, it.name)],
       learnTap: it => nameThenSound(it),
       ask: it => pick([
@@ -308,7 +322,7 @@
     const t = TOPICS[key];
     screen(
       h('h2', {}, `${t.icon} Tap to hear`),
-      h('div', { class: 'grid' }, t.items.map(it => {
+      h('div', { class: t.bigCards ? 'grid big' : 'grid' }, t.items.map(it => {
         const c = h('div', { class: 'card', onclick: () => { t.learnTap ? t.learnTap(it) : speak(t.learnSpeak(it)); c.classList.add('pop'); setTimeout(() => c.classList.remove('pop'), 200); } }, t.learnCard(it));
         return c;
       })),
@@ -336,7 +350,7 @@
       screen(
         h('div', { class: 'progress' }, targets.map((_, i) => i < round ? '🟢' : i === round ? '🟡' : '⚪').join('')),
         h('div', { class: 'prompt' }, h('div', { class: 'q' }, a.q), showEl, h('button', { class: 'say', onclick: ask }, a.again || '🔈 Say it again')),
-        h('div', { class: 'choices' }, options.map(o => {
+        h('div', { class: t.bigCards ? 'choices big' : 'choices' }, options.map(o => {
           const c = h('div', { class: 'card', role: 'button', onclick: () => {
             if (locked) return;
             if (o.id === it.id) {
