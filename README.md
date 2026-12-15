@@ -6,7 +6,9 @@ A free browser game for young kids to learn ABCs, numbers 1 to 20, animals and t
 
 - Each topic has a **Learn** mode (tap a card to hear it) and a **Play** mode (questions read out loud, stars for right answers).
 - Works on phones, tablets and computers. Turn the sound on.
-- One file, `index.html`, with no installs or build step. Stars are saved in the browser on that device only.
+- One file, `index.html`, plus animal sounds in `sounds/`. No installs or build step.
+- Spelling has Free Play, Spell It, Read It and Quiz, with 80 three-letter picture words plus longer words for kids who are ready.
+- Difficulty adjusts quietly as kids play; no scores are shown.
 
 ## Sound credits
 
