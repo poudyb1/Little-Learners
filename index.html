@@ -69,6 +69,21 @@
   @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
   .done .show { font-size: 70px; }
   .row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
+  #timer { font-size: 20px; font-weight: bold; background: #fff; border: 3px solid #3b2f63; border-radius: 14px; padding: 2px 10px; }
+  #timer.low { background: #ffd1d1; }
+  .modal { position: fixed; inset: 0; background: rgba(59,47,99,.55); display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+  .modal.lock { background: #2b2350; }
+  .sheet { background: #fff8e7; border: 4px solid #3b2f63; border-radius: 22px; padding: 22px; width: 100%; max-width: 440px; text-align: center; box-shadow: 0 8px 0 #3b2f63; }
+  .sheet h3 { font-size: 26px; margin-bottom: 10px; }
+  .sheet p { margin: 8px 0; font-size: 18px; }
+  .sheet .lockbig { font-size: 90px; }
+  .pbtns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0; }
+  .pbtn { font: inherit; font-size: 18px; font-weight: bold; padding: 8px 14px; border-radius: 12px; border: 3px solid #3b2f63; background: #fff; color: #3b2f63; cursor: pointer; }
+  .pbtn.main { background: #20c997; color: #fff; border-color: #138a68; }
+  .pbtn.warn { background: #ffd1d1; }
+  .sheet input { font: inherit; font-size: 24px; width: 120px; text-align: center; padding: 6px; border: 3px solid #3b2f63; border-radius: 12px; }
+  .sheet .err { color: #d6336c; min-height: 22px; }
+  .parentnote { font-family: system-ui, sans-serif; font-size: 13px; color: #7a6fa0; margin-top: 12px; }
   .note { margin-top: 26px; text-align: center; font-size: 14px; color: #7a6fa0; font-family: system-ui, sans-serif; }
 </style>
 </head>
@@ -76,7 +91,7 @@
 <header>
   <button class="hbtn" id="homeBtn" aria-label="Home">🏠</button>
   <h1>Little Learners</h1>
-  <div><span id="stars">⭐ 0</span> <button class="hbtn" id="soundBtn" aria-label="Sound on or off">🔊</button></div>
+  <div><span id="timer" class="hidden"></span> <span id="stars">⭐ 0</span> <button class="hbtn" id="soundBtn" aria-label="Sound on or off">🔊</button> <button class="hbtn" id="parentBtn" aria-label="Parent corner">👪</button></div>
 </header>
 <main id="app"></main>
 <div id="cheer"></div>
@@ -96,10 +111,10 @@
     word: ['one','two','three','four','five','six','seven','eight','nine','ten'][i],
     emoji: ['🍎','🐥','⭐','🎈','🐟','🌸','🍓','🦋','🍪','🚗'][i] }));
 
+  // Each animal has a real recording in sounds/<name>.mp3 (see README for credits).
   const ANIMALS = [
-    ['Cow','🐮','moo'],['Dog','🐶','woof woof'],['Cat','🐱','meow'],['Duck','🦆','quack quack'],['Pig','🐷','oink oink'],
-    ['Sheep','🐑','baa'],['Lion','🦁','roar'],['Horse','🐴','neigh'],['Chicken','🐔','cluck cluck'],['Frog','🐸','ribbit'],
-    ['Owl','🦉','hoo hoo'],['Bee','🐝','buzz'],['Monkey','🐵','ooh ooh ah ah'],['Snake','🐍','hiss']
+    ['Cow','🐮','moo'],['Dog','🐶','woof woof'],['Cat','🐱','meow'],['Pig','🐷','oink oink'],['Sheep','🐑','baa'],
+    ['Chicken','🐔','cluck cluck'],['Rooster','🐓','cock-a-doodle-doo'],['Frog','🐸','ribbit'],['Bird','🐦','tweet tweet'],['Bee','🐝','buzz']
   ].map(([n, e, s]) => ({ id: n, name: n, emoji: e, sound: s }));
 
   const SHAPE_SVG = {
@@ -150,13 +165,35 @@
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const pick = a => a[Math.floor(Math.random() * a.length)];
 
-  function speak(text) {
-    if (!soundOn || !('speechSynthesis' in window)) return;
+  // speak(text, then): reads text aloud, then calls `then` when finished.
+  // A newer speak() or a screen change cancels the pending `then`.
+  let speakSeq = 0;
+  function speak(text, then) {
+    const seq = ++speakSeq;
+    let done = false, timer;
+    const finish = () => { if (done) return; done = true; clearTimeout(timer); if (then && seq === speakSeq) then(); };
+    if (!soundOn || !('speechSynthesis' in window)) { if (then) setTimeout(finish, 50); return; }
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.rate = 0.85; u.pitch = 1.15;
+    if (then) { u.onend = finish; timer = setTimeout(finish, 700 + text.length * 110); } // fallback if onend never fires
     speechSynthesis.speak(u);
   }
+  function hush() { speakSeq++; if ('speechSynthesis' in window) speechSynthesis.cancel(); stopAnimal(); }
+
+  // Real animal recordings live in sounds/<name>.mp3. If one is missing, the sound is spoken instead.
+  const animalAudio = {};
+  let playingAnimal = null;
+  function stopAnimal() { if (playingAnimal) { playingAnimal.pause(); playingAnimal = null; } }
+  function playAnimal(it) {
+    if (!soundOn) return;
+    stopAnimal();
+    const a = animalAudio[it.id] || (animalAudio[it.id] = new Audio(`sounds/${it.id.toLowerCase()}.mp3`));
+    a.currentTime = 0; playingAnimal = a;
+    a.play().catch(() => speak(it.sound));
+  }
+  // Say the animal's name, then play its real sound.
+  const nameThenSound = (it, prefix = '') => speak(`${prefix}${it.name}`, () => playAnimal(it));
 
   let actx;
   function tone(freqs, dur = 0.12) {
@@ -213,12 +250,12 @@
     animals: {
       title: 'Animals', icon: '🐮', color: '#51cf66', items: ANIMALS,
       learnCard: it => [h('div', { class: 'emoji' }, it.emoji), h('div', { class: 'lbl' }, it.name)],
-      learnSpeak: it => `The ${it.name.toLowerCase()} says ${it.sound}`,
+      learnTap: it => nameThenSound(it),
       ask: it => pick([
-        { q: 'Who says…', show: `“${it.sound}”`, showText: true, say: `Who says ${it.sound}?`, card: o => [h('div', { class: 'emoji' }, o.emoji), h('div', { class: 'lbl' }, o.name)] },
+        { q: 'Who makes this sound?', show: '🔊', again: '🔈 Hear it again', play: () => speak('Who makes this sound?', () => playAnimal(it)), card: o => [h('div', { class: 'emoji' }, o.emoji), h('div', { class: 'lbl' }, o.name)] },
         { q: 'Find the', show: it.name, showText: true, say: `Find the ${it.name.toLowerCase()}`, card: o => [h('div', { class: 'emoji' }, o.emoji)] },
       ]),
-      after: it => `The ${it.name.toLowerCase()} says ${it.sound}`
+      cheerPlay: (it, praise) => nameThenSound(it, `${praise} `)
     },
     shapes: {
       title: 'Shapes', icon: '🔺', color: '#cc5de8', items: SHAPES,
@@ -241,7 +278,7 @@
   let cleanup = null;
   function screen(...kids) {
     if (cleanup) { cleanup(); cleanup = null; }
-    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    hush();
     app.innerHTML = ''; app.append(...kids); window.scrollTo(0, 0);
   }
 
@@ -272,7 +309,7 @@
     screen(
       h('h2', {}, `${t.icon} Tap to hear`),
       h('div', { class: 'grid' }, t.items.map(it => {
-        const c = h('div', { class: 'card', onclick: () => { speak(t.learnSpeak(it)); c.classList.add('pop'); setTimeout(() => c.classList.remove('pop'), 200); } }, t.learnCard(it));
+        const c = h('div', { class: 'card', onclick: () => { t.learnTap ? t.learnTap(it) : speak(t.learnSpeak(it)); c.classList.add('pop'); setTimeout(() => c.classList.remove('pop'), 200); } }, t.learnCard(it));
         return c;
       })),
       h('div', { class: 'row' }, h('button', { class: 'tile mode', style: `background:${t.color}`, onclick: () => quiz(key) }, h('span', { class: 'big' }, '🎮'), 'Play now'))
@@ -294,18 +331,19 @@
       const options = shuffle([it, ...shuffle(t.items.filter(o => o.id !== it.id)).slice(0, 3)]);
       let missed = false, locked = false;
 
+      const ask = () => a.play ? a.play() : speak(a.say);
       const showEl = h('div', { class: 'show', style: a.showSmall ? 'font-size:clamp(34px,9vw,56px);max-width:520px;margin:6px auto' : (a.showText ? 'font-size:clamp(40px,11vw,72px)' : '') }, a.show);
       screen(
         h('div', { class: 'progress' }, targets.map((_, i) => i < round ? '🟢' : i === round ? '🟡' : '⚪').join('')),
-        h('div', { class: 'prompt' }, h('div', { class: 'q' }, a.q), showEl, h('button', { class: 'say', onclick: () => speak(a.say) }, '🔈 Say it again')),
+        h('div', { class: 'prompt' }, h('div', { class: 'q' }, a.q), showEl, h('button', { class: 'say', onclick: ask }, a.again || '🔈 Say it again')),
         h('div', { class: 'choices' }, options.map(o => {
           const c = h('div', { class: 'card', role: 'button', onclick: () => {
             if (locked) return;
             if (o.id === it.id) {
               locked = true; c.classList.add('right'); yay();
               if (!missed) { firstTry++; addStar(); }
-              const p = pick(PRAISE); cheer(p); speak(`${p} ${t.after(it)}`);
-              round++; timer = setTimeout(next, 2200);
+              const p = pick(PRAISE); cheer(p); t.cheerPlay ? t.cheerPlay(it, p) : speak(`${p} ${t.after(it)}`);
+              round++; timer = setTimeout(next, t.cheerPlay ? 4200 : 2200);
             } else {
               missed = true; oops(); c.classList.remove('wrong'); void c.offsetWidth; c.classList.add('wrong');
               speak('Try again!');
@@ -314,7 +352,7 @@
           return c;
         }))
       );
-      speak(a.say);
+      ask();
     }
 
     function finish() {
@@ -400,10 +438,112 @@
   soundBtn.addEventListener('click', () => {
     soundOn = !soundOn; localStorage.setItem('ll_sound', soundOn ? 'on' : 'off');
     soundBtn.textContent = soundOn ? '🔊' : '🔇';
-    if (!soundOn && 'speechSynthesis' in window) speechSynthesis.cancel();
+    if (!soundOn) hush();
   });
 
+  // ---------- Parent corner: play-time limit ----------
+  // The end time is stored as a clock time, so reloading the page doesn't reset it.
+  // When time runs out the game locks until a grown-up unlocks it.
+  const timerEl = document.getElementById('timer');
+  let timerEnd = +(localStorage.getItem('ll_timer_end') || 0);
+  let locked = localStorage.getItem('ll_locked') === '1';
+  let warned = false, modal = null;
+  const fmt = ms => { const sec = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; };
+
+  function closeModal() { if (modal) { modal.remove(); modal = null; } if (locked) showLock(); }
+  function openModal(sheet, cls = '') {
+    if (modal) modal.remove();
+    modal = h('div', { class: 'modal ' + cls }, sheet);
+    document.body.append(modal);
+  }
+
+  function setTimer(minutes) {
+    timerEnd = Date.now() + minutes * 60000; warned = minutes <= 1;
+    localStorage.setItem('ll_timer_end', timerEnd);
+    unlock(); tick();
+  }
+  function stopTimer() { timerEnd = 0; localStorage.removeItem('ll_timer_end'); tick(); }
+  function unlock() { locked = false; localStorage.removeItem('ll_locked'); }
+
+  function tick() {
+    if (locked) { timerEl.classList.add('hidden'); if (!modal) showLock(); return; }
+    if (!timerEnd) { timerEl.classList.add('hidden'); return; }
+    const left = timerEnd - Date.now();
+    if (left <= 0) {
+      timerEnd = 0; localStorage.removeItem('ll_timer_end');
+      locked = true; localStorage.setItem('ll_locked', '1');
+      timerEl.classList.add('hidden');
+      if (!modal) showLock();
+      return;
+    }
+    timerEl.classList.remove('hidden');
+    timerEl.classList.toggle('low', left <= 60000);
+    timerEl.textContent = '⏳ ' + fmt(left);
+    if (left <= 60000 && !warned) { warned = true; speak('One more minute!'); }
+  }
+
+  function showLock() {
+    home();
+    openModal(h('div', { class: 'sheet' },
+      h('div', { class: 'lockbig' }, '🌙'),
+      h('h3', {}, "Time's up!"),
+      h('p', {}, 'Great learning today! Time for a break.'),
+      h('div', { class: 'pbtns' }, h('button', { class: 'pbtn', onclick: () => parentGate() }, '👪 Grown-ups'))
+    ), 'lock');
+    speak("Time's up! Great learning today!");
+  }
+
+  // A sum young kids can't do yet keeps them out of the settings.
+  function parentGate() {
+    const a = 3 + Math.floor(Math.random() * 7), b = 3 + Math.floor(Math.random() * 7);
+    const input = h('input', { type: 'number', inputmode: 'numeric', 'aria-label': 'Answer' });
+    const err = h('div', { class: 'err' });
+    const check = () => {
+      if (+input.value === a * b) parentPanel();
+      else { err.textContent = 'Not quite. Try again.'; input.value = ''; input.focus(); }
+    };
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
+    openModal(h('div', { class: 'sheet' },
+      h('h3', {}, '👪 Grown-ups only'),
+      h('p', {}, `What is ${a} × ${b}?`),
+      input, err,
+      h('div', { class: 'pbtns' },
+        h('button', { class: 'pbtn main', onclick: check }, 'OK'),
+        h('button', { class: 'pbtn', onclick: closeModal }, 'Cancel'))
+    ), locked ? 'lock' : '');
+    setTimeout(() => input.focus(), 50);
+  }
+
+  function parentPanel() {
+    const status = h('p', {});
+    const refresh = () => {
+      status.textContent = locked ? 'The game is locked: time is up.'
+        : timerEnd ? `Time left: ${fmt(timerEnd - Date.now())}` : 'No time limit is set.';
+    };
+    refresh();
+    const iv = setInterval(refresh, 1000);
+    const custom = h('input', { type: 'number', inputmode: 'numeric', min: '1', max: '240', placeholder: 'min', 'aria-label': 'Custom minutes' });
+    const done = () => { clearInterval(iv); closeModal(); };
+    const start = m => { if (m > 0) { setTimer(m); done(); } };
+    openModal(h('div', { class: 'sheet' },
+      h('h3', {}, '👪 Parent corner'),
+      status,
+      h('p', {}, 'Set a play-time limit:'),
+      h('div', { class: 'pbtns' }, [5, 10, 15, 20, 30, 45, 60].map(m => h('button', { class: 'pbtn', onclick: () => start(m) }, `${m} min`))),
+      h('div', { class: 'pbtns' }, custom, h('button', { class: 'pbtn main', onclick: () => start(Math.min(240, Math.round(+custom.value))) }, 'Start')),
+      h('div', { class: 'pbtns' },
+        timerEnd ? h('button', { class: 'pbtn', onclick: () => { timerEnd += 5 * 60000; localStorage.setItem('ll_timer_end', timerEnd); warned = false; tick(); refresh(); } }, '+5 minutes') : null,
+        (timerEnd || locked) ? h('button', { class: 'pbtn warn', onclick: () => { stopTimer(); unlock(); done(); } }, locked ? 'Unlock, no limit' : 'Stop timer') : null,
+        h('button', { class: 'pbtn', onclick: done }, 'Close')),
+      h('div', { class: 'parentnote' }, 'When time runs out, the game locks until a grown-up unlocks it here. The timer keeps running if the page is closed or reloaded.')
+    ), locked ? 'lock' : '');
+  }
+
+  document.getElementById('parentBtn').addEventListener('click', parentGate);
+  setInterval(tick, 1000);
+
   home();
+  tick();
 })();
 </script>
 </body>
