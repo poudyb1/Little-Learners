@@ -1,6 +1,6 @@
 # Little Learners
 
-A free browser game for young kids to learn ABCs, numbers 1 to 20, animals and their sounds, shapes, colors and spelling.
+A free browser game for young kids to learn ABCs, numbers 0 to 9, animals and their sounds, shapes, colors and spelling.
 
 **Play it:** https://poudyb1.github.io/Little-Learners/
 

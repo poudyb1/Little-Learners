@@ -14,7 +14,7 @@
   /* Each screen sets its own colorful background. The home one is a tall rainbow that changes as you scroll. */
   body.bg-home     { background: linear-gradient(180deg, #a5e3ff 0%, #c9f7d4 22%, #fff3a8 44%, #ffd6e7 66%, #e3d4ff 86%, #b9f3ee 100%); }
   body.bg-abc      { background: linear-gradient(180deg, #ffe0e0 0%, #fff0c9 50%, #ffd1e8 100%); }
-  body.bg-numbers  { background: linear-gradient(180deg, #d4ecff 0%, #d9fff2 50%, #e7dcff 100%); }
+  body.bg-numbers  { background: #dcefff; }  /* plain on purpose: nothing in the background to mistake for things to count */
   body.bg-animals  { background: linear-gradient(180deg, #bfe9ff 0%, #d8f7c2 55%, #a7e08f 100%); }
   body.bg-shapes   { background: linear-gradient(180deg, #f1dcff 0%, #ffe3f3 50%, #dff0ff 100%); }
   body.bg-colors   { background: linear-gradient(90deg, #ffd6d6, #ffe9c7, #fff9c4, #d6f5d6, #d6ecff, #ead9ff); }
@@ -133,6 +133,19 @@
   .bubble.wrong { background: #ffe1e1; }
   .bubble.gotit { background: #b8f2b0; border-color: #2e9d3a; transition: transform .4s, opacity .4s; opacity: 0; }
 
+  /* Number pad and the gentle hint glow */
+  .numpad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; max-width: 560px; margin: 18px auto 0; }
+  .numpad button { font: inherit; font-size: clamp(34px, 9vw, 48px); font-weight: bold; height: clamp(64px, 16vw, 84px); border-radius: 18px;
+                   border: 4px solid var(--ink); background: #fff; color: var(--ink); box-shadow: 0 5px 0 var(--ink); cursor: pointer; }
+  .numpad button:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+  .numpad button.right { background: #b8f2b0; border-color: #2e9d3a; }
+  .numpad button.wrong { animation: shake .4s; }
+  .glow { animation: glow 1.6s ease-in-out infinite; }
+  @keyframes glow { 0%,100% { box-shadow: 0 5px 0 var(--ink), 0 0 0 0 rgba(255,214,0,0); } 50% { box-shadow: 0 5px 0 var(--ink), 0 0 0 10px rgba(255,214,0,.75); background: #fff6c2; } }
+  .countbox { background: #fff; border: 4px solid var(--ink); border-radius: 24px; padding: 16px; max-width: 560px; margin: 8px auto 0;
+              display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; font-size: clamp(46px, 12vw, 68px); min-height: 110px; align-items: center; }
+  .bignum { font-size: clamp(110px, 32vw, 180px); font-weight: bold; line-height: 1; color: #4dabf7; text-shadow: 4px 4px 0 #fff; }
+
   /* Spelling modes */
   .tabs { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 0 0 22px; }
   .tab { font: inherit; font-size: clamp(18px, 4.6vw, 22px); font-weight: bold; border: 3px solid var(--ink); border-radius: 30px; padding: 8px 16px;
@@ -217,10 +230,10 @@
     N:'en', O:'oh', P:'pee', Q:'cue', R:'ar', S:'ess', T:'tee', U:'you', V:'vee', W:'double you', X:'ex', Y:'why', Z:'zee' };
   const ln = l => LETTER_NAMES[l];
 
-  const NUM_WORDS = ['one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen',
-                     'fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
-  const NUM_EMOJI = ['🍎','🐥','⭐','🎈','🐟','🌸','🍓','🦋','🍪','🚗'];
-  const NUMBERS = NUM_WORDS.map((word, i) => ({ id: String(i + 1), n: i + 1, word, emoji: NUM_EMOJI[i % 10] }));
+  // Numbers 0 to 9, so every answer is one key on a keyboard.
+  const NUM_WORDS = ['zero','one','two','three','four','five','six','seven','eight','nine'];
+  const NUM_EMOJI = ['🍎','🍎','🐥','⭐','🎈','🐟','🌸','🍓','🦋','🍪'];
+  const NUMBERS = NUM_WORDS.map((word, n) => ({ id: String(n), n, word, emoji: NUM_EMOJI[n] }));
 
   // Each animal has a real recording in sounds/<name>.mp3 (see README for credits).
   const ANIMALS = [
@@ -306,13 +319,14 @@
   function hush() { speakSeq++; if ('speechSynthesis' in window) speechSynthesis.cancel(); stopAnimal(); }
 
   // Real animal recordings live in sounds/<name>.mp3. If one is missing, the sound is spoken instead.
+  const SOUND_VERSION = 3; // bump when a sound file changes
   const animalAudio = {};
   let playingAnimal = null;
   function stopAnimal() { if (playingAnimal) { playingAnimal.pause(); playingAnimal = null; } }
   function playAnimal(it) {
     if (!soundOn) return;
     stopAnimal();
-    const a = animalAudio[it.id] || (animalAudio[it.id] = new Audio(`sounds/${it.id.toLowerCase()}.mp3`));
+    const a = animalAudio[it.id] || (animalAudio[it.id] = new Audio(`sounds/${it.id.toLowerCase()}.mp3?v=${SOUND_VERSION}`));
     a.currentTime = 0; playingAnimal = a;
     a.play().catch(() => speak(it.sound));
   }
@@ -376,8 +390,8 @@
     h('div', { class: 'as' }, `${it.letter} as in ${it.word}`)], `${ln(it.letter)}, as in ${it.word}`);
   const numberSpot = it => showSpot([
     h('div', { class: 'big' }, String(it.n)),
-    h('div', { class: 'pic', style: 'font-size:clamp(36px,9vw,56px);max-width:420px' }, it.emoji.repeat(it.n)),
-    h('div', { class: 'as' }, it.word)], it.n <= 10 ? Array.from({ length: it.n }, (_, i) => i + 1).join(', ') : it.word);
+    h('div', { class: 'pic', style: 'font-size:clamp(36px,9vw,56px);max-width:420px' }, it.n ? it.emoji.repeat(it.n) : ' '),
+    h('div', { class: 'as' }, it.word)], it.word);
 
   // ---------- Keyboard ----------
   // Kids mash keys, so every key does something fun, and a random key never counts as a wrong answer.
@@ -420,7 +434,7 @@
 
   // Floating decorations: different little pictures for each screen.
   const DECO = {
-    home: ['☁️','⭐','🌈','🎈','☁️','✨','🦋','☁️'], abc: ['🔤','✏️','📚','⭐','🍎','✨'], numbers: ['🔢','⭐','🎲','✨','🧮','🎈'],
+    home: ['☁️','⭐','🌈','🎈','☁️','✨','🦋','☁️'], abc: ['🔤','✏️','📚','⭐','🍎','✨'], numbers: [],
     animals: ['☁️','🌼','🌳','☁️','🌻','🦋'], shapes: ['🔺','⭐','🔵','💜','🟩','✨'], colors: ['🌈','🎨','🖍️','✨','🌈','🎨'],
     spelling: ['✏️','📖','⭐','🔤','✨','📝']
   };
@@ -436,7 +450,7 @@
   // ---------- Topics ----------
   // pool(level): which items are used at each hidden level. nChoices(level): how many answers to pick from.
   const CHOICES = [2, 3, 4, 4, 6];
-  const KEY_OF = { abc: o => o.letter, numbers: o => o.n <= 9 ? String(o.n) : null };
+  const KEY_OF = { abc: o => o.letter };
   // In a game, pressing the right key is the same as tapping the right answer. Any other key just pops up for fun.
   const answerKey = (key, it, el) => { keyHandler = k => { if (KEY_OF[key] && KEY_OF[key](it) === k) { el().dispatchEvent(new Event(el().classList.contains('bubble') ? 'pointerdown' : 'click')); return true; } }; };
   const TOPICS = {
@@ -456,20 +470,14 @@
       catchAsk: it => ({ q: `Catch the letter ${it.letter}`, say: `Catch the letter ${ln(it.letter)}!` })
     },
     numbers: {
-      title: 'Learn Numbers', desc: 'Count 1 to 20', pics: ['1️⃣','2️⃣','3️⃣'], color: '#4dabf7', items: NUMBERS,
-      hint: 'Tap a number to hear it',
-      learnCard: it => [h('div', { class: 'letter' }, String(it.n)), h('div', { class: 'dots' }, it.emoji.repeat(it.n))],
-      learnSpeak: it => it.n <= 10 ? `${it.n}. ${Array.from({ length: it.n }, (_, i) => i + 1).join(', ')}` : `${it.word}`,
-      pool: lvl => NUMBERS.slice(0, [5, 10, 15, 20, 20][lvl]),
-      // Up to 10: count the pictures. 11 to 20: find the number.
-      ask: it => it.n <= 10
-        ? { q: 'How many?', show: it.emoji.repeat(it.n), showSmall: true, say: 'How many can you count?', card: o => [h('div', { class: 'letter' }, String(o.n))] }
-        : { q: 'Find the number', show: it.word, showText: true, say: `Find the number ${it.word}`, card: o => [h('div', { class: 'letter' }, String(o.n))] },
-      // keep wrong choices close to the answer so the question makes sense
-      optionFilter: it => o => it.n <= 10 ? o.n <= 10 : o.n > 10,
-      after: it => `${it.n}! ${it.word}`,
+      title: 'Learn Numbers', desc: 'Numbers 0 to 9', pics: ['1️⃣','2️⃣','3️⃣'], color: '#4dabf7', items: NUMBERS,
+      hint: 'Tap a number, or type one on the keyboard',
+      learnCard: it => [h('div', { class: 'letter' }, String(it.n)), h('div', { class: 'dots' }, it.n ? it.emoji.repeat(it.n) : ' ')],
+      learnSpeak: it => it.word,
+      pool: lvl => NUMBERS.slice(0, [6, 8, 10, 10, 10][lvl]),
       bubble: o => h('div', { class: 'letter' }, String(o.n)),
-      catchAsk: it => ({ q: `Catch number ${it.n}`, say: `Catch number ${it.word}!` })
+      catchAsk: it => ({ q: `Catch number ${it.n}`, say: `Catch number ${it.word}!` }),
+      quiz: () => numberQuiz()
     },
     animals: {
       title: 'Animals & Sounds', desc: 'Moo, quack and neigh!', pics: ['🐄','🦆','🐖'], color: '#40c057', items: ANIMALS, bigCards: true,
@@ -543,7 +551,7 @@
       h('h2', {}, t.title),
       h('p', { class: 'sub' }, t.hint),
       h('div', { class: 'playbar' },
-        h('button', { class: 'playbtn', style: `background:${t.color}`, onclick: () => quiz(key) }, '🎮 Quiz'),
+        h('button', { class: 'playbtn', style: `background:${t.color}`, onclick: () => t.quiz ? t.quiz() : quiz(key) }, '🎮 Quiz'),
         h('button', { class: 'playbtn', style: 'background:#ff6b9a', onclick: () => catchGame(key) }, '🎯 Catch')),
       h('div', { class: t.bigCards ? 'grid big' : 'grid' }, t.items.map(it => {
         const c = h('div', { class: 'card', role: 'button', onclick: () => {
@@ -570,7 +578,6 @@
     cleanup = () => clearTimeout(timer);
 
     function next() {
-      if (round >= ROUNDS) return endScreen(key, () => quiz(key), t.color);
       const lvl = levelOf(key);
       const pool = t.pool(lvl);
       const it = nextTarget(pool, recent);
@@ -582,7 +589,6 @@
 
       const showEl = h('div', { class: 'show', style: a.showSmall ? 'font-size:clamp(34px,9vw,56px);max-width:520px;margin:6px auto' : (a.showText ? 'font-size:clamp(42px,11vw,74px)' : '') }, a.show);
       screen(key,
-        progressDots(round, ROUNDS),
         h('div', { class: 'prompt' }, h('div', { class: 'q' }, a.q), showEl, h('button', { class: 'say', onclick: ask }, a.again || '🔈 Say it again')),
         h('div', { class: `choices n${options.length}` + (t.bigCards ? ' big' : '') }, options.map(o => {
           const c = h('div', { class: 'card', role: 'button', onclick: () => {
@@ -615,10 +621,10 @@
     const recent = [];
     let round = 0, timer, raf;
     cleanup = () => { clearTimeout(timer); cancelAnimationFrame(raf); };
+    keyHandler = () => false;   // in Catch, keys only pop up for fun: tapping is how you catch
 
     function next() {
       cancelAnimationFrame(raf);
-      if (round >= ROUNDS) return endScreen(key, () => catchGame(key), t.color);
       const lvl = levelOf(key);
       const pool = t.pool(lvl);
       const it = nextTarget(pool, recent);
@@ -631,7 +637,6 @@
 
       const arena = h('div', { class: 'arena' });
       screen(key,
-        progressDots(round, ROUNDS),
         h('div', { class: 'prompt' }, h('div', { class: 'q' }, a.q), h('div', { style: 'margin-top:8px' }, h('button', { class: 'say', onclick: ask }, '🔈 Say it again'))),
         arena
       );
@@ -658,7 +663,6 @@
           }
         });
         arena.append(el);
-        if (o === it) answerKey(key, it, () => el);
         return b;
       });
       let last = performance.now();
@@ -674,6 +678,48 @@
       };
       raf = requestAnimationFrame(step);
       ask();
+    }
+    next();
+  }
+
+  // Number quiz: "What number is this?" or "How many?". Kids type the answer or tap the number pad.
+  // If they don't get it for a while, the right key on the pad glows gently. Wrong keys are never counted against them.
+  function numberQuiz() {
+    const recent = [];
+    let timer, glowTimer;
+    cleanup = () => { clearTimeout(timer); clearTimeout(glowTimer); };
+    function next() {
+      clearTimeout(glowTimer);
+      const lvl = levelOf('numbers');
+      const counting = Math.random() < 0.5;
+      const pool = NUMBERS.slice(counting ? 1 : 0, [6, 8, 10, 10, 10][lvl]);   // counting starts at 1
+      const it = nextTarget(pool, recent);
+      let locked = false, helped = false;
+      const keys = {};
+      const answer = n => {
+        if (locked) return;
+        const b = keys[n];
+        if (n === it.n) {
+          locked = true; clearTimeout(glowTimer); b.classList.remove('glow'); b.classList.add('right'); yay();
+          adjustSkill('numbers', !helped);
+          const p = pick(PRAISE); cheer(p); speak(`${p} ${it.word}!`);
+          timer = setTimeout(next, 2400);
+        } else {
+          b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong'); tone([330], 0.08);
+        }
+      };
+      const pad = h('div', { class: 'numpad' }, [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => (keys[n] = h('button', { onclick: () => answer(n) }, String(n)))));
+      const prompt = counting
+        ? [h('div', { class: 'q' }, 'How many?'), h('div', { class: 'countbox' }, it.emoji.repeat(it.n).match(/\p{Extended_Pictographic}/gu).map(e => h('span', {}, e)))]
+        : [h('div', { class: 'q' }, 'What number is this?'), h('div', { class: 'bignum' }, String(it.n))];
+      const say = counting ? 'How many can you count?' : 'What number is this? Type it or tap it!';
+      screen('numbers',
+        h('div', { class: 'prompt' }, ...prompt, h('div', { style: 'margin-top:10px' }, h('button', { class: 'say', onclick: () => speak(say) }, '🔈 Say it again'))),
+        pad);
+      keyHandler = k => { if (/^[0-9]$/.test(k)) { answer(+k); return true; } };
+      speak(say);
+      // stuck? glow the right key after a while (a bit longer for kids at higher levels)
+      glowTimer = setTimeout(() => { if (!locked) { helped = true; keys[it.n].classList.add('glow'); } }, [7000, 8000, 9000, 10000, 10000][lvl]);
     }
     next();
   }
