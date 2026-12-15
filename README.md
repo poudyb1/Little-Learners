@@ -1,6 +1,6 @@
 # Little Learners
 
-A free browser game for young kids to learn ABCs, numbers, animals and their sounds, shapes, colors and spelling.
+A free browser game for young kids to learn ABCs, numbers 1 to 20, animals and their sounds, shapes, colors and spelling.
 
 **Play it:** https://poudyb1.github.io/Little-Learners/
 
@@ -22,9 +22,13 @@ Animal sounds in `sounds/` are trimmed clips from [BigSoundBank](https://bigsoun
 | Horse | #0863 Horse Neighing #3 |
 | Duck | #0276 Ducks |
 | Goat | #0279 Bleating Goat #1 |
-| Chicken | #0976 Hen lays #2 |
+| Chick | #0431 Chick 1 (Stuffings) |
+| Donkey | #1550 Donkey, braying #2 |
+| Parrot | #2777 Cockatiel parakeet #9 |
 | Rooster | #0440 Cock Song #1 |
 | Frog | #0819 One frog |
 | Owl | #3459 Tawny Owl #3 |
 | Bird | #1670 Robin #4 |
 | Bee | #0101 Solitary Bees or Flies |
+
+The snake hiss (`sounds/snake.mp3`) was made for this game from filtered noise.
