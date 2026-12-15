@@ -99,6 +99,40 @@
   @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-10px)} 75%{transform:translateX(10px)} }
   .progress { text-align: center; font-size: 22px; margin-bottom: 10px; letter-spacing: 4px; }
 
+  .playbar { gap: 16px; flex-wrap: wrap; }
+  .choices.n3 { grid-template-columns: repeat(3, 1fr); max-width: 760px; }
+  .choices.n6 { grid-template-columns: repeat(3, 1fr); max-width: 760px; }
+  @media (max-width: 560px) {
+    .choices.n3, .choices.n6 { grid-template-columns: repeat(2, 1fr); }
+    .choices.n3 .card:last-child { grid-column: 1 / -1; justify-self: center; width: 50%; }
+  }
+  .choices.n3 .card .emoji, .choices.n6 .card .emoji { font-size: clamp(56px, 15vw, 90px); }
+
+  /* Letter spotlight: big "Aa" with a picture */
+  .spot { position: fixed; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; background: rgba(59,47,99,.45); padding: 16px; }
+  .spotcard { background: #fff; border: 5px solid var(--ink); border-radius: 32px; box-shadow: 0 10px 0 var(--ink); padding: 18px 40px 24px; text-align: center; animation: popin .35s; }
+  .spotcard .big { font-size: clamp(110px, 32vw, 190px); font-weight: bold; line-height: 1; color: #ff6b6b; }
+  .spotcard .big .lo { color: #4dabf7; }
+  .spotcard .pic { font-size: clamp(90px, 26vw, 150px); line-height: 1.1; }
+  .spotcard .as { font-size: clamp(26px, 7vw, 40px); font-weight: bold; }
+  .spotcard .hint { font-size: 15px; opacity: .6; margin-top: 6px; font-family: system-ui, sans-serif; }
+  @keyframes popin { from { transform: scale(.4) rotate(-8deg); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  /* Keyboard fun: pressed keys pop up on screen */
+  .burst { position: fixed; z-index: 7; pointer-events: none; font-weight: bold; text-shadow: 3px 3px 0 #fff, 5px 5px 0 rgba(59,47,99,.35);
+           animation: burst 1.4s ease-out forwards; }
+  @keyframes burst { 0% { transform: scale(.2) rotate(-20deg); opacity: 0; } 20% { transform: scale(1.2) rotate(6deg); opacity: 1; }
+                     100% { transform: translateY(-140px) scale(1) rotate(0); opacity: 0; } }
+
+  /* Catch game: things float around, tap the right one */
+  .arena { position: relative; height: clamp(340px, 60vh, 600px); border-radius: 28px; border: 4px dashed rgba(59,47,99,.35);
+           background: rgba(255,255,255,.35); overflow: hidden; touch-action: manipulation; }
+  .bubble { position: absolute; border-radius: 50%; background: #fff; border: 4px solid var(--ink); box-shadow: 0 5px 0 var(--ink);
+            display: flex; align-items: center; justify-content: center; cursor: pointer; will-change: transform; }
+  .bubble .letter { font-weight: bold; line-height: 1; }
+  .bubble.wrong { background: #ffe1e1; }
+  .bubble.gotit { background: #b8f2b0; border-color: #2e9d3a; transition: transform .4s, opacity .4s; opacity: 0; }
+
   /* Spelling */
   .slots { display: flex; justify-content: center; gap: 12px; margin: 12px 0 26px; flex-wrap: wrap; }
   .slot { width: 66px; height: 76px; border-bottom: 6px solid var(--ink); font-size: 54px; font-weight: bold; text-align: center; line-height: 72px; }
@@ -142,7 +176,7 @@
 <header>
   <button class="hbtn" id="homeBtn" aria-label="Home">🏠</button>
   <h1><span class="l1">Little</span> <span class="l2">Learners</span></h1>
-  <div><span id="timer" class="hidden"></span><span id="stars">⭐ 0</span><button class="hbtn" id="soundBtn" aria-label="Sound on or off">🔊</button><button class="hbtn" id="parentBtn" aria-label="Parent corner">👪</button></div>
+  <div><span id="timer" class="hidden"></span><button class="hbtn" id="soundBtn" aria-label="Sound on or off">🔊</button><button class="hbtn" id="parentBtn" aria-label="Parent corner">👪</button></div>
 </header>
 <main id="app"></main>
 <div id="cheer"></div>
@@ -157,6 +191,11 @@
     ['S','Sun','☀️'],['T','Tree','🌳'],['U','Umbrella','☂️'],['V','Violin','🎻'],['W','Whale','🐋'],['X','Xylophone','🎶'],
     ['Y','Yo-yo','🪀'],['Z','Zebra','🦓']
   ].map(([l, w, e]) => ({ id: l, letter: l, word: w, emoji: e }));
+
+  // Letter names, so the voice says "ay" rather than reading "A" as a word.
+  const LETTER_NAMES = { A:'ay', B:'bee', C:'see', D:'dee', E:'ee', F:'eff', G:'jee', H:'aitch', I:'eye', J:'jay', K:'kay', L:'el', M:'em',
+    N:'en', O:'oh', P:'pee', Q:'cue', R:'ar', S:'ess', T:'tee', U:'you', V:'vee', W:'double you', X:'ex', Y:'why', Z:'zee' };
+  const ln = l => LETTER_NAMES[l];
 
   const NUM_WORDS = ['one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen',
                      'fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
@@ -175,9 +214,9 @@
     Circle:    '<circle cx="50" cy="50" r="40"/>',
     Square:    '<rect x="12" y="12" width="76" height="76"/>',
     Triangle:  '<polygon points="50,8 92,88 8,88"/>',
-    Rectangle: '<rect x="6" y="26" width="88" height="48"/>',
     Star:      '<polygon points="50,5 61,38 96,38 68,59 78,93 50,72 22,93 32,59 4,38 39,38"/>',
     Heart:     '<path d="M50 88 C10 60 5 35 22 20 C35 9 48 16 50 28 C52 16 65 9 78 20 C95 35 90 60 50 88Z"/>',
+    Rectangle: '<rect x="6" y="26" width="88" height="48"/>',
     Oval:      '<ellipse cx="50" cy="50" rx="44" ry="28"/>',
     Diamond:   '<polygon points="50,5 90,50 50,95 10,50"/>'
   };
@@ -192,17 +231,15 @@
   const WORDS = [
     ['CAT','🐈'],['DOG','🐕'],['SUN','☀️'],['PIG','🐖'],['BUS','🚌'],['HAT','🎩'],['BEE','🐝'],['COW','🐄'],
     ['EGG','🥚'],['CAR','🚗'],['FISH','🐟'],['CAKE','🎂'],['STAR','⭐'],['BALL','⚽'],['FROG','🐸'],['DUCK','🦆'],
-    ['TREE','🌳'],['MOON','🌙'],['BOOK','📖'],['BIRD','🐦']
+    ['TREE','🌳'],['MOON','🌙'],['BOOK','📖'],['BIRD','🐦'],
+    ['APPLE','🍎'],['HORSE','🐎'],['TIGER','🐅'],['HOUSE','🏠'],['TRAIN','🚆'],['ZEBRA','🦓'],['SNAKE','🐍'],['CLOCK','🕰️']
   ].map(([w, e]) => ({ id: w, word: w, emoji: e }));
 
   // ---------- Helpers ----------
   const app = document.getElementById('app');
-  const starsEl = document.getElementById('stars');
   const soundBtn = document.getElementById('soundBtn');
   let soundOn = localStorage.getItem('ll_sound') !== 'off';
-  let stars = +(localStorage.getItem('ll_stars') || 0);
   soundBtn.textContent = soundOn ? '🔊' : '🔇';
-  starsEl.textContent = '⭐ ' + stars;
 
   const h = (tag, attrs = {}, ...kids) => {
     const el = document.createElement(tag);
@@ -266,7 +303,74 @@
   const yay = () => tone([523, 659, 784, 1047]);
   const oops = () => tone([300, 220], 0.15);
 
-  function addStar() { stars++; localStorage.setItem('ll_stars', stars); starsEl.textContent = '⭐ ' + stars; }
+  // ---------- Hidden adaptive difficulty ----------
+  // Each game keeps a skill score from 0 to 4.99 on this device. A first-try right answer nudges it up,
+  // a miss pulls it down a bit more, so kids who struggle get easier questions until they're winning again.
+  // Kids never see the score or the level.
+  const skillOf = k => +(localStorage.getItem('ll_skill_' + k) || 0);
+  const levelOf = k => Math.floor(skillOf(k));
+  function adjustSkill(k, right) {
+    const s = Math.max(0, Math.min(4.99, skillOf(k) + (right ? 0.4 : -0.6)));
+    localStorage.setItem('ll_skill_' + k, s.toFixed(2));
+  }
+  // Pick `n` items for a round: the target plus distractors, from the level's pool first.
+  function pickOthers(it, pool, all, n, filter = () => true) {
+    let others = shuffle(pool.filter(o => o.id !== it.id && filter(o))).slice(0, n);
+    if (others.length < n) others = others.concat(shuffle(all.filter(o => o.id !== it.id && !others.includes(o) && filter(o))).slice(0, n - others.length));
+    return others;
+  }
+  // Choose the next target, avoiding the last few.
+  function nextTarget(pool, recent) {
+    const fresh = pool.filter(o => !recent.includes(o.id));
+    const it = pick(fresh.length ? fresh : pool);
+    recent.push(it.id); if (recent.length > Math.min(4, pool.length - 1)) recent.shift();
+    return it;
+  }
+
+  // ---------- Spotlight: a big card for a letter or number ----------
+  let spotEl = null, spotTimer;
+  function closeSpot() { if (spotEl) { spotEl.remove(); spotEl = null; } clearTimeout(spotTimer); }
+  function showSpot(kids, words) {
+    closeSpot();
+    spotEl = h('div', { class: 'spot', onclick: closeSpot }, h('div', { class: 'spotcard' }, ...kids, h('div', { class: 'hint' }, 'Tap anywhere to close')));
+    document.body.append(spotEl);
+    speak(words);
+    spotTimer = setTimeout(closeSpot, 4000);
+  }
+  const spotlight = it => showSpot([
+    h('div', { class: 'big' }, it.letter, h('span', { class: 'lo' }, it.letter.toLowerCase())),
+    h('div', { class: 'pic' }, it.emoji),
+    h('div', { class: 'as' }, `${it.letter} as in ${it.word}`)], `${ln(it.letter)}, as in ${it.word}`);
+  const numberSpot = it => showSpot([
+    h('div', { class: 'big' }, String(it.n)),
+    h('div', { class: 'pic', style: 'font-size:clamp(36px,9vw,56px);max-width:420px' }, it.emoji.repeat(it.n)),
+    h('div', { class: 'as' }, it.word)], it.n <= 10 ? Array.from({ length: it.n }, (_, i) => i + 1).join(', ') : it.word);
+
+  // ---------- Keyboard ----------
+  // Kids mash keys, so every key does something fun, and a random key never counts as a wrong answer.
+  // A screen can set keyHandler(key) to use keys its own way (return true if it used the key).
+  let keyHandler = null, lastKeyVoice = 0;
+  const BURST_COLORS = ['#ff6b6b','#4dabf7','#40c057','#cc5de8','#ff922b','#f06595','#12b886','#fab005'];
+  function keyBurst(k) {
+    const isChar = /^[A-Z0-9]$/.test(k);
+    const el = h('div', { class: 'burst', style: `left:${8 + Math.random() * 78}vw; top:${22 + Math.random() * 55}vh; color:${pick(BURST_COLORS)}; font-size:${isChar ? 96 : 70}px` },
+      isChar ? k : pick(['⭐','🎈','🌈','🦋','🌸','🎉','✨','🫧']));
+    document.body.append(el); setTimeout(() => el.remove(), 1500);
+    // speak, but not on every key when they're mashing fast
+    const now = Date.now();
+    if (isChar && now - lastKeyVoice > 700) { lastKeyVoice = now; speak(/[A-Z]/.test(k) ? ln(k) : k); }
+    else if (!isChar) tone([400 + Math.random() * 600], 0.06);
+  }
+  addEventListener('keydown', e => {
+    if (modal || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (e.target.tagName === 'INPUT') return;
+    const k = e.key.length === 1 ? e.key.toUpperCase() : e.key;
+    if ([' ', 'Backspace', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End', "'", '/'].includes(k)) e.preventDefault();
+    if (['Shift', 'CapsLock', 'Control', 'Alt', 'Meta', 'Escape'].includes(k)) return;
+    if (keyHandler && keyHandler(k)) return;
+    keyBurst(k === ' ' ? 'Space' : k);
+  });
+
 
   function cheer(text) {
     const c = document.getElementById('cheer');
@@ -297,52 +401,78 @@
   }
 
   // ---------- Topics ----------
+  // pool(level): which items are used at each hidden level. nChoices(level): how many answers to pick from.
+  const CHOICES = [2, 3, 4, 4, 6];
+  const KEY_OF = { abc: o => o.letter, numbers: o => o.n <= 9 ? String(o.n) : null };
+  // In a game, pressing the right key is the same as tapping the right answer. Any other key just pops up for fun.
+  const answerKey = (key, it, el) => { keyHandler = k => { if (KEY_OF[key] && KEY_OF[key](it) === k) { el().dispatchEvent(new Event(el().classList.contains('bubble') ? 'pointerdown' : 'click')); return true; } }; };
   const TOPICS = {
     abc: {
       title: 'Learn ABCs', desc: 'Letters A to Z', pics: ['🅰️','🐝','🍎'], color: '#ff6b6b', items: LETTERS,
+      hint: 'Tap a letter, or type one on the keyboard',
       learnCard: it => [h('div', { class: 'letter' }, it.letter + it.letter.toLowerCase()), h('div', { class: 'emoji' }, it.emoji), h('div', { class: 'lbl' }, it.word)],
-      learnSpeak: it => `${it.letter}. ${it.letter} is for ${it.word}`,
-      ask: it => pick([
-        { q: 'Find the letter', show: it.letter, say: `Find the letter ${it.letter}`, card: o => [h('div', { class: 'letter' }, o.letter)] },
-        { q: `What starts with ${it.letter}?`, show: it.letter, say: `What starts with ${it.letter}?`, card: o => [h('div', { class: 'emoji' }, o.emoji), h('div', { class: 'lbl' }, o.word)] },
+      learnTap: it => spotlight(it),
+      pool: lvl => LETTERS.slice(0, [8, 13, 26, 26, 26][lvl]),
+      ask: (it, lvl) => pick([
+        { q: 'Find the letter', show: it.letter, say: `Find the letter ${ln(it.letter)}`, card: o => [h('div', { class: 'letter' }, o.letter)] },
+        { q: `What starts with ${it.letter}?`, show: it.letter, say: `What starts with ${ln(it.letter)}?`, card: o => [h('div', { class: 'emoji' }, o.emoji), h('div', { class: 'lbl' }, o.word)] },
+        ...(lvl >= 3 ? [{ q: 'Find the small letter', show: it.letter, say: `Find the small letter ${ln(it.letter)}`, card: o => [h('div', { class: 'letter' }, o.letter.toLowerCase())] }] : []),
       ]),
-      after: it => `${it.letter} is for ${it.word}`
+      after: it => `${ln(it.letter)}, as in ${it.word}`,
+      bubble: o => h('div', { class: 'letter' }, o.letter),
+      catchAsk: it => ({ q: `Catch the letter ${it.letter}`, say: `Catch the letter ${ln(it.letter)}!` })
     },
     numbers: {
       title: 'Learn Numbers', desc: 'Count 1 to 20', pics: ['1️⃣','2️⃣','3️⃣'], color: '#4dabf7', items: NUMBERS,
+      hint: 'Tap a number to hear it',
       learnCard: it => [h('div', { class: 'letter' }, String(it.n)), h('div', { class: 'dots' }, it.emoji.repeat(it.n))],
       learnSpeak: it => it.n <= 10 ? `${it.n}. ${Array.from({ length: it.n }, (_, i) => i + 1).join(', ')}` : `${it.word}`,
+      pool: lvl => NUMBERS.slice(0, [5, 10, 15, 20, 20][lvl]),
       // Up to 10: count the pictures. 11 to 20: find the number.
       ask: it => it.n <= 10
         ? { q: 'How many?', show: it.emoji.repeat(it.n), showSmall: true, say: 'How many can you count?', card: o => [h('div', { class: 'letter' }, String(o.n))] }
         : { q: 'Find the number', show: it.word, showText: true, say: `Find the number ${it.word}`, card: o => [h('div', { class: 'letter' }, String(o.n))] },
       // keep wrong choices close to the answer so the question makes sense
-      options: it => shuffle(NUMBERS.filter(o => o.id !== it.id && (it.n <= 10 ? o.n <= 10 : o.n > 10))).slice(0, 3),
-      after: it => `${it.n}! ${it.word}`
+      optionFilter: it => o => it.n <= 10 ? o.n <= 10 : o.n > 10,
+      after: it => `${it.n}! ${it.word}`,
+      bubble: o => h('div', { class: 'letter' }, String(o.n)),
+      catchAsk: it => ({ q: `Catch number ${it.n}`, say: `Catch number ${it.word}!` })
     },
     animals: {
       title: 'Animals & Sounds', desc: 'Moo, quack and neigh!', pics: ['🐄','🦆','🐖'], color: '#40c057', items: ANIMALS, bigCards: true,
+      hint: 'Tap an animal to hear it',
       learnCard: it => [h('div', { class: 'emoji' }, it.emoji), h('div', { class: 'lbl' }, it.name)],
       learnTap: it => nameThenSound(it),
+      pool: lvl => ANIMALS.slice(0, [8, 11, 17, 17, 17][lvl]),
       ask: it => pick([
         { q: 'Who makes this sound?', show: '🔊', again: '🔈 Hear it again', play: () => speak('Who makes this sound?', () => playAnimal(it)), card: o => [h('div', { class: 'emoji' }, o.emoji), h('div', { class: 'lbl' }, o.name)] },
         { q: 'Find the', show: it.name, showText: true, say: `Find the ${it.name.toLowerCase()}`, card: o => [h('div', { class: 'emoji' }, o.emoji)] },
       ]),
-      cheerPlay: (it, praise) => nameThenSound(it, `${praise} `)
+      cheerPlay: (it, praise) => nameThenSound(it, `${praise} `),
+      bubble: o => h('div', { class: 'emoji' }, o.emoji),
+      catchAsk: it => ({ q: `Catch the ${it.name.toLowerCase()}!`, play: () => speak(`Catch the ${it.name.toLowerCase()}!`, () => playAnimal(it)) })
     },
     shapes: {
       title: 'Learn Shapes', desc: 'Circles, stars and more', pics: ['🔺','⭐','🟦'], color: '#cc5de8', items: SHAPES,
+      hint: 'Tap a shape to hear its name',
       learnCard: it => [h('div', { html: shapeSvg(it) }), h('div', { class: 'lbl' }, it.name)],
       learnSpeak: it => it.name,
+      pool: lvl => SHAPES.slice(0, [4, 6, 8, 8, 8][lvl]),
       ask: it => ({ q: 'Find the', show: it.name, showText: true, say: `Find the ${it.name.toLowerCase()}`, card: o => [h('div', { html: shapeSvg(o, 96) })] }),
-      after: it => `That's a ${it.name.toLowerCase()}`
+      after: it => `That's a ${it.name.toLowerCase()}`,
+      bubble: o => h('div', { html: shapeSvg(o, 70) }),
+      catchAsk: it => ({ q: `Catch the ${it.name.toLowerCase()}`, say: `Catch the ${it.name.toLowerCase()}!` })
     },
     colors: {
       title: 'Learn Colors', desc: 'Red, blue, yellow and more', pics: ['🔴','🟡','🔵'], color: '#ff922b', items: COLORS,
+      hint: 'Tap a color to hear its name',
       learnCard: it => [h('div', { html: colorBlob(it) }), h('div', { class: 'lbl' }, it.name)],
       learnSpeak: it => it.name,
+      pool: lvl => COLORS.slice(0, [4, 7, 10, 10, 10][lvl]),
       ask: it => ({ q: 'Find the color', show: it.name, showText: true, say: `Find the color ${it.name.toLowerCase()}`, card: o => [h('div', { html: colorBlob(o, 96) })] }),
-      after: it => `${it.name}!`
+      after: it => `${it.name}!`,
+      bubble: o => h('div', { html: colorBlob(o, 70) }),
+      catchAsk: it => ({ q: `Catch ${it.name.toLowerCase()}`, say: `Catch the color ${it.name.toLowerCase()}!` })
     },
     spelling: { title: 'Spelling', desc: 'Spell little words', pics: ['✏️','🐈','🔤'], color: '#12b886', items: WORDS, spelling: true }
   };
@@ -351,6 +481,7 @@
   let cleanup = null;
   function screen(theme, ...kids) {
     if (cleanup) { cleanup(); cleanup = null; }
+    currentTopic = null; keyHandler = null; closeSpot();
     hush();
     document.getElementById('cheer').innerHTML = '';
     document.querySelectorAll('.confetti').forEach(c => c.remove());
@@ -371,13 +502,16 @@
     );
   }
 
-  // One tap from home: cards to tap and hear, with a big Play button on top.
+  // One tap from home: cards to tap and hear, with big Quiz and Catch buttons on top.
+  let currentTopic = null;
   function topic(key) {
     const t = TOPICS[key];
     screen(key,
       h('h2', {}, t.title),
-      h('p', { class: 'sub' }, 'Tap a card to hear it'),
-      h('div', { class: 'playbar' }, h('button', { class: 'playbtn', style: `background:${t.color}`, onclick: () => quiz(key) }, '🎮 Play a game')),
+      h('p', { class: 'sub' }, t.hint),
+      h('div', { class: 'playbar' },
+        h('button', { class: 'playbtn', style: `background:${t.color}`, onclick: () => quiz(key) }, '🎮 Quiz'),
+        h('button', { class: 'playbtn', style: 'background:#ff6b9a', onclick: () => catchGame(key) }, '🎯 Catch')),
       h('div', { class: t.bigCards ? 'grid big' : 'grid' }, t.items.map(it => {
         const c = h('div', { class: 'card', role: 'button', onclick: () => {
           t.learnTap ? t.learnTap(it) : speak(t.learnSpeak(it));
@@ -386,109 +520,199 @@
         return c;
       }))
     );
+    currentTopic = key;
+    if (key === 'abc') keyHandler = k => { const it = LETTERS.find(l => l.letter === k); if (it) { spotlight(it); return true; } };
+    if (key === 'numbers') keyHandler = k => { const it = NUMBERS.find(x => String(x.n) === k); if (it) { numberSpot(it); return true; } };
   }
 
+
+
   const ROUNDS = 8;
+  const progressDots = (round, total) => h('div', { class: 'progress' }, Array.from({ length: total }, (_, i) => i < round ? '🟣' : i === round ? '🟡' : '⚪').join(''));
+
   function quiz(key) {
     const t = TOPICS[key];
-    const targets = shuffle(t.items).slice(0, Math.min(ROUNDS, t.items.length));
-    let round = 0, firstTry = 0, timer;
+    const recent = [];
+    let round = 0, timer;
     cleanup = () => clearTimeout(timer);
 
     function next() {
-      if (round >= targets.length) return finish();
-      const it = targets[round];
-      const a = t.ask(it);
-      const others = t.options ? t.options(it) : shuffle(t.items.filter(o => o.id !== it.id)).slice(0, 3);
-      const options = shuffle([it, ...others]);
-      let missed = false, locked = false;
+      if (round >= ROUNDS) return endScreen(key, () => quiz(key), t.color);
+      const lvl = levelOf(key);
+      const pool = t.pool(lvl);
+      const it = nextTarget(pool, recent);
+      const a = t.ask(it, lvl);
+      const n = CHOICES[lvl];
+      const options = shuffle([it, ...pickOthers(it, pool, t.items, n - 1, t.optionFilter ? t.optionFilter(it) : undefined)]);
+      let missed = false, locked = false, rightCard;
       const ask = () => a.play ? a.play() : speak(a.say);
 
       const showEl = h('div', { class: 'show', style: a.showSmall ? 'font-size:clamp(34px,9vw,56px);max-width:520px;margin:6px auto' : (a.showText ? 'font-size:clamp(42px,11vw,74px)' : '') }, a.show);
       screen(key,
-        h('div', { class: 'progress' }, targets.map((_, i) => i < round ? '🟢' : i === round ? '🟡' : '⚪').join('')),
+        progressDots(round, ROUNDS),
         h('div', { class: 'prompt' }, h('div', { class: 'q' }, a.q), showEl, h('button', { class: 'say', onclick: ask }, a.again || '🔈 Say it again')),
-        h('div', { class: t.bigCards ? 'choices big' : 'choices' }, options.map(o => {
+        h('div', { class: `choices n${options.length}` + (t.bigCards ? ' big' : '') }, options.map(o => {
           const c = h('div', { class: 'card', role: 'button', onclick: () => {
             if (locked) return;
             if (o.id === it.id) {
               locked = true; c.classList.add('right'); yay();
-              if (!missed) { firstTry++; addStar(); }
+              if (!missed) adjustSkill(key, true);
               const p = pick(PRAISE); cheer(p); t.cheerPlay ? t.cheerPlay(it, p) : speak(`${p} ${t.after(it)}`);
-              round++; timer = setTimeout(next, t.cheerPlay ? 4200 : 2200);
+              round++; timer = setTimeout(next, t.cheerPlay ? 4200 : 2400);
             } else {
+              if (!missed) adjustSkill(key, false);
               missed = true; oops(); c.classList.remove('wrong'); void c.offsetWidth; c.classList.add('wrong');
               speak('Try again!');
             }
           } }, a.card(o));
+          if (o === it) rightCard = c;
           return c;
         }))
       );
+      answerKey(key, it, () => rightCard);
       ask();
-    }
-
-    function finish() {
-      endScreen(key, firstTry, targets.length, 'on the first try', () => quiz(key), t.color);
     }
     next();
   }
 
-  function endScreen(theme, got, total, how, again, color) {
+  // Catch: the answers float around the screen and the child taps the right one.
+  // Hidden level sets how many float, how fast and how big they are.
+  function catchGame(key) {
+    const t = TOPICS[key];
+    const recent = [];
+    let round = 0, timer, raf;
+    cleanup = () => { clearTimeout(timer); cancelAnimationFrame(raf); };
+
+    function next() {
+      cancelAnimationFrame(raf);
+      if (round >= ROUNDS) return endScreen(key, () => catchGame(key), t.color);
+      const lvl = levelOf(key);
+      const pool = t.pool(lvl);
+      const it = nextTarget(pool, recent);
+      const a = t.catchAsk(it);
+      const count = [2, 3, 4, 5, 6][lvl];
+      const speed = [40, 60, 85, 110, 140][lvl];
+      const items = shuffle([it, ...pickOthers(it, pool, t.items, count - 1, t.optionFilter ? t.optionFilter(it) : undefined)]);
+      let missed = false, locked = false;
+      const ask = () => a.play ? a.play() : speak(a.say);
+
+      const arena = h('div', { class: 'arena' });
+      screen(key,
+        progressDots(round, ROUNDS),
+        h('div', { class: 'prompt' }, h('div', { class: 'q' }, a.q), h('div', { style: 'margin-top:8px' }, h('button', { class: 'say', onclick: ask }, '🔈 Say it again'))),
+        arena
+      );
+      const W = arena.clientWidth, H = arena.clientHeight;
+      const size = Math.round(Math.min(W, H) * [0.34, 0.3, 0.26, 0.23, 0.2][lvl]);
+      const bubbles = items.map((o, i) => {
+        const el = h('div', { class: 'bubble', style: `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.55)}px` }, t.bubble(o));
+        el.querySelectorAll('svg').forEach(svg => { svg.setAttribute('width', size * 0.62); svg.setAttribute('height', size * 0.62); });
+        const ang = Math.random() * Math.PI * 2;
+        // spread starting spots across the arena so they don't overlap
+        const b = { o, el, x: (W - size) * ((i + 0.5) / items.length), y: Math.random() * (H - size), vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed };
+        el.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          if (locked) return;
+          if (o.id === it.id) {
+            locked = true; el.classList.add('gotit'); el.style.transform += ' scale(1.6)'; yay();
+            if (!missed) adjustSkill(key, true);
+            const p = pick(PRAISE); cheer(p); t.cheerPlay ? t.cheerPlay(it, p) : speak(`${p} ${t.after(it)}`);
+            round++; timer = setTimeout(next, t.cheerPlay ? 4200 : 2400);
+          } else {
+            if (!missed) adjustSkill(key, false);
+            missed = true; oops(); speak('Try again!');
+            el.classList.add('wrong'); setTimeout(() => el.classList.remove('wrong'), 500);
+          }
+        });
+        arena.append(el);
+        if (o === it) answerKey(key, it, () => el);
+        return b;
+      });
+      let last = performance.now();
+      const step = now => {
+        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        if (!locked) for (const b of bubbles) {
+          b.x += b.vx * dt; b.y += b.vy * dt;
+          if (b.x < 0) { b.x = 0; b.vx = Math.abs(b.vx); } if (b.x > W - size) { b.x = W - size; b.vx = -Math.abs(b.vx); }
+          if (b.y < 0) { b.y = 0; b.vy = Math.abs(b.vy); } if (b.y > H - size) { b.y = H - size; b.vy = -Math.abs(b.vy); }
+          b.el.style.transform = `translate(${b.x}px, ${b.y}px)`;
+        }
+        raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+      ask();
+    }
+    next();
+  }
+
+  // No scores on screen: every finished game is a win.
+  function endScreen(theme, again, color) {
     screen(theme,
       h('div', { class: 'prompt done' },
-        h('div', { class: 'q' }, 'You finished!'),
-        h('div', { class: 'show' }, '⭐'.repeat(got) || '🌱'),
-        h('div', { class: 'q', style: 'font-size:24px' }, `${got} out of ${total} ${how}`)),
+        h('div', { class: 'q' }, 'You did it!'),
+        h('div', { class: 'show' }, pick(['🏆','🎉','🌟','🥳','🦄','🚀'])),
+        h('div', { class: 'q', style: 'font-size:26px' }, pick(['Great playing!','You are a super learner!','Wow, well done!','Amazing work!']))),
       h('div', { class: 'row' },
         h('button', { class: 'tile', style: `background:${color}`, onclick: again }, h('span', { class: 'pics' }, '🔁'), h('span', { class: 'name' }, 'Play again')),
         h('button', { class: 'tile', style: 'background:#ffd23f;color:#3b2f63', onclick: home }, h('span', { class: 'pics' }, '🏠'), h('span', { class: 'name' }, 'Home')))
     );
     cheer('🏆');
-    speak(`You finished! You got ${got} stars!`);
+    speak('You did it! Great playing!');
   }
 
+  // Spelling levels: 0 = 3-letter words; 1 = 3-4 letters; 2 = 4 letters + 1 extra tile; 3 = 4-5 letters + 2 extra; 4 = 5 letters + 2 extra.
+  const SPELL_LEVELS = [[3, 3, 0], [3, 4, 0], [4, 4, 1], [4, 5, 2], [5, 5, 2]];
   function spelling() {
-    const targets = shuffle(WORDS).slice(0, 6);
-    let round = 0, firstTry = 0, timer;
+    const recent = [];
+    let round = 0, timer;
+    const total = 6;
     cleanup = () => clearTimeout(timer);
 
     function next() {
-      if (round >= targets.length) return endScreen('spelling', firstTry, targets.length, 'words with no mistakes', spelling, TOPICS.spelling.color);
-      const it = targets[round];
+      if (round >= total) return endScreen('spelling', spelling, TOPICS.spelling.color);
+      const [minL, maxL, extras] = SPELL_LEVELS[levelOf('spelling')];
+      const it = nextTarget(WORDS.filter(w => w.word.length >= minL && w.word.length <= maxL), recent);
       const letters = it.word.split('');
       let pos = 0, missed = false;
       const slots = letters.map(() => h('div', { class: 'slot' }, ''));
 
-      // shuffle tiles, making sure they don't already spell the word
-      let tiles = shuffle(letters.map((l, i) => ({ l, i })));
-      if (tiles.map(x => x.l).join('') === it.word && letters.length > 1) tiles = tiles.slice(1).concat(tiles[0]);
+      // letter tiles, plus a few decoys at higher levels; make sure they don't already spell the word
+      const decoys = shuffle('ABCDEFGHIJKLMNOPRSTUWY'.split('').filter(l => !letters.includes(l))).slice(0, extras);
+      let tiles = shuffle([...letters, ...decoys].map((l, i) => ({ l, i })));
+      if (tiles.map(x => x.l).join('').startsWith(it.word) && tiles.length > 1) tiles = tiles.slice(1).concat(tiles[0]);
 
       screen('spelling',
-        h('div', { class: 'progress' }, targets.map((_, i) => i < round ? '🟢' : i === round ? '🟡' : '⚪').join('')),
+        progressDots(round, total),
         h('div', { class: 'prompt' },
           h('div', { class: 'q' }, 'Spell the word'),
           h('div', { class: 'show' }, it.emoji),
-          h('button', { class: 'say', onclick: () => speak(`${it.word.toLowerCase()}. ${letters.join(', ')}`) }, '🔈 Help me')),
+          h('button', { class: 'say', onclick: () => speak(`${it.word.toLowerCase()}. ${letters.map(ln).join(', ')}`) }, '🔈 Help me')),
         h('div', { class: 'slots' }, slots),
         h('div', { class: 'letters' }, tiles.map(tl => {
           const b = h('button', { class: 'ltile', onclick: () => {
             if (b.classList.contains('used') || pos >= letters.length) return;
             if (tl.l === letters[pos]) {
-              speak(tl.l); tone([660], 0.08);
+              speak(ln(tl.l)); tone([660], 0.08);
               slots[pos].textContent = tl.l; b.classList.add('used'); pos++;
               if (pos === letters.length) {
-                yay(); if (!missed) { firstTry++; addStar(); }
+                yay(); if (!missed) adjustSkill('spelling', true);
                 const p = pick(PRAISE); cheer(p);
                 setTimeout(() => speak(`${it.word.toLowerCase()}! ${p}`), 400);
                 round++; timer = setTimeout(next, 2400);
               }
             } else {
+              if (!missed) adjustSkill('spelling', false);
               missed = true; oops(); b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong');
             }
           } }, tl.l);
           return b;
         }))
       );
+      keyHandler = k => {
+        if (pos >= letters.length || k !== letters[pos]) return false;
+        const btn = [...document.querySelectorAll('.ltile:not(.used)')].find(b => b.textContent === k);
+        if (btn) { btn.click(); return true; }
+      };
       speak(`Spell ${it.word.toLowerCase()}`);
     }
     next();
