@@ -75,7 +75,9 @@
   .card { background: #fff; border: 4px solid var(--ink); border-radius: 24px; padding: 14px 8px; text-align: center; cursor: pointer;
           box-shadow: 0 6px 0 var(--ink); transition: transform .1s; min-height: 140px;
           display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
-  .card:active, .card.pop { transform: scale(1.08) rotate(-2deg); }
+  .card:active { transform: scale(1.06) rotate(-2deg); }
+  .card.pop { animation: cardpop .4s; background: #fff6c2; }
+  @keyframes cardpop { 0% { transform: scale(1); } 40% { transform: scale(1.12) rotate(-3deg); } 100% { transform: scale(1); } }
   .card .emoji { font-size: 54px; line-height: 1.1; }
   .card .lbl { font-size: 22px; font-weight: bold; }
   .card .letter { font-size: 50px; font-weight: bold; line-height: 1; }
@@ -302,6 +304,26 @@
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const pick = a => a[Math.floor(Math.random() * a.length)];
 
+  // ---------- Friendly voice ----------
+  // Browsers ship several voices. Prefer the warm, natural-sounding ones (these names are common on
+  // iPhone/iPad, Mac, Android, Chrome and Windows); a grown-up can pick another in the parent corner.
+  const NICE_VOICES = ['Samantha (Enhanced)', 'Samantha (Premium)', 'Ava (Premium)', 'Ava (Enhanced)', 'Zoe (Premium)', 'Zoe (Enhanced)',
+    'Microsoft Ana Online', 'Microsoft Jenny Online', 'Microsoft Aria Online', 'Microsoft Emma Online', 'Google US English', 'Samantha', 'Ava', 'Karen', 'Moira', 'Tessa', 'Microsoft Zira'];
+  let voiceCache = null;
+  const englishVoices = () => ('speechSynthesis' in window ? speechSynthesis.getVoices() : []).filter(v => /^en/i.test(v.lang));
+  function pickVoice() {
+    if (voiceCache) return voiceCache;
+    const voices = englishVoices();
+    if (!voices.length) return null;
+    const saved = localStorage.getItem('ll_voice');
+    voiceCache = voices.find(v => v.name === saved)
+      || NICE_VOICES.map(n => voices.find(v => v.name.startsWith(n))).find(Boolean)
+      || voices.find(v => /natural|enhanced|premium/i.test(v.name))
+      || voices.find(v => v.lang === 'en-US') || voices[0];
+    return voiceCache;
+  }
+  if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { voiceCache = null; };
+
   // speak(text, then): reads text aloud, then calls `then` when finished.
   // A newer speak() or a screen change cancels the pending `then`.
   let speakSeq = 0;
@@ -312,7 +334,8 @@
     if (!soundOn || !('speechSynthesis' in window)) { if (then) setTimeout(finish, 50); return; }
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.rate = 0.85; u.pitch = 1.15;
+    const v = pickVoice(); if (v) { u.voice = v; u.lang = v.lang; }
+    u.rate = 0.9; u.pitch = 1.1;
     if (then) { u.onend = finish; timer = setTimeout(finish, 700 + text.length * 110); } // fallback if onend never fires
     speechSynthesis.speak(u);
   }
@@ -458,7 +481,7 @@
       title: 'Learn ABCs', desc: 'Letters A to Z', pics: ['🅰️','🐝','🍎'], color: '#ff6b6b', items: LETTERS,
       hint: 'Tap a letter, or type one on the keyboard',
       learnCard: it => [h('div', { class: 'letter' }, it.letter + it.letter.toLowerCase()), h('div', { class: 'emoji' }, it.emoji), h('div', { class: 'lbl' }, it.word)],
-      learnTap: it => spotlight(it),
+      learnSpeak: it => `${ln(it.letter)}, as in ${it.word}`,
       pool: lvl => LETTERS.slice(0, [8, 13, 26, 26, 26][lvl]),
       ask: (it, lvl) => pick([
         { q: 'Find the letter', show: it.letter, say: `Find the letter ${ln(it.letter)}`, card: o => [h('div', { class: 'letter' }, o.letter)] },
@@ -547,6 +570,7 @@
   let currentTopic = null;
   function topic(key) {
     const t = TOPICS[key];
+    const cards = {};
     screen(key,
       h('h2', {}, t.title),
       h('p', { class: 'sub' }, t.hint),
@@ -554,16 +578,25 @@
         h('button', { class: 'playbtn', style: `background:${t.color}`, onclick: () => t.quiz ? t.quiz() : quiz(key) }, '🎮 Quiz'),
         h('button', { class: 'playbtn', style: 'background:#ff6b9a', onclick: () => catchGame(key) }, '🎯 Catch')),
       h('div', { class: t.bigCards ? 'grid big' : 'grid' }, t.items.map(it => {
-        const c = h('div', { class: 'card', role: 'button', onclick: () => {
-          t.learnTap ? t.learnTap(it) : speak(t.learnSpeak(it));
-          c.classList.add('pop'); setTimeout(() => c.classList.remove('pop'), 200);
-        } }, t.learnCard(it));
+        const c = h('div', { class: 'card', role: 'button', onclick: () => tapCard(it, c) }, t.learnCard(it));
+        cards[it.id] = c;
         return c;
       }))
     );
     currentTopic = key;
-    if (key === 'abc') keyHandler = k => { const it = LETTERS.find(l => l.letter === k); if (it) { spotlight(it); return true; } };
-    if (key === 'numbers') keyHandler = k => { const it = NUMBERS.find(x => String(x.n) === k); if (it) { numberSpot(it); return true; } };
+    // Tapping a card says it and gives it a bounce. Nothing pops up that has to be closed.
+    function tapCard(it, c) {
+      t.learnTap ? t.learnTap(it) : speak(t.learnSpeak(it));
+      c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); setTimeout(() => c.classList.remove('pop'), 400);
+    }
+    // Typing a letter (ABC) or a number (Numbers) does the same as tapping its card, and scrolls it into view.
+    if (key === 'abc' || key === 'numbers') keyHandler = k => {
+      const it = t.items.find(x => x.id === k);
+      if (!it) return false;
+      cards[it.id].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      tapCard(it, cards[it.id]);
+      return true;
+    };
   }
 
 
@@ -881,7 +914,7 @@
           } }, h('div', { class: 'emoji' }, o.emoji));
           return c;
         })));
-      speak('Read the word. Which picture is it?');
+      speak(`Which picture is ${sayWord(it)}?`);
     }
     next();
   }
@@ -1001,6 +1034,16 @@
     setTimeout(() => input.focus(), 50);
   }
 
+  function voiceChooser() {
+    const voices = englishVoices();
+    if (!voices.length) return null;
+    const cur = pickVoice();
+    const sel = h('select', { 'aria-label': 'Voice', style: 'font:inherit;font-size:17px;padding:6px;border:3px solid #3b2f63;border-radius:12px;max-width:100%' },
+      voices.map(v => { const o = h('option', { value: v.name }, `${v.name} (${v.lang})`); if (cur && v.name === cur.name) o.selected = true; return o; }));
+    sel.onchange = () => { localStorage.setItem('ll_voice', sel.value); voiceCache = null; speak('Hello! Let\'s play and learn!'); };
+    return h('div', {}, h('p', {}, 'Voice:'), sel);
+  }
+
   function parentPanel() {
     const status = h('p', {});
     const refresh = () => {
@@ -1022,6 +1065,7 @@
         timerEnd ? h('button', { class: 'pbtn', onclick: () => { timerEnd += 5 * 60000; localStorage.setItem('ll_timer_end', timerEnd); warned = false; tick(); refresh(); } }, '+5 minutes') : null,
         (timerEnd || locked) ? h('button', { class: 'pbtn warn', onclick: () => { stopTimer(); unlock(); done(); } }, locked ? 'Unlock, no limit' : 'Stop timer') : null,
         h('button', { class: 'pbtn', onclick: done }, 'Close')),
+      voiceChooser(),
       h('div', { class: 'parentnote' }, 'When time runs out, the game locks until a grown-up unlocks it here. The timer keeps running if the page is closed or reloaded.')
     ), locked ? 'lock' : '');
   }
