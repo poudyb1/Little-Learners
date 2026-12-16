@@ -234,10 +234,9 @@
     ['Y','Yo-yo','🪀'],['Z','Zebra','🦓']
   ].map(([l, w, e]) => ({ id: l, letter: l, word: w, emoji: e }));
 
-  // Letter names, so the voice says "ay" rather than reading "A" as a word. E stays a capital letter: voices read "ee" as a short "eh".
-  const LETTER_NAMES = { A:'ay', B:'bee', C:'see', D:'dee', E:'E', F:'eff', G:'jee', H:'aitch', I:'eye', J:'jay', K:'kay', L:'el', M:'em',
-    N:'en', O:'oh', P:'pee', Q:'cue', R:'ar', S:'ess', T:'tee', U:'you', V:'vee', W:'double you', X:'ex', Y:'why', Z:'zee' };
-  const ln = l => LETTER_NAMES[l];
+  // How the voice says a letter's name. A capital letter on its own is read as its name ("R" says "ar"),
+  // except A, which voices read as the word "a", so it is spelled out as "ay". Spelled-out names like "ar" or "ee" got misread.
+  const ln = l => l === 'A' ? 'ay' : l;
 
   // Numbers 0 to 9, so every answer is one key on a keyboard.
   const NUM_WORDS = ['zero','one','two','three','four','five','six','seven','eight','nine'];
@@ -260,9 +259,10 @@
     Heart:     '<path d="M50 88 C10 60 5 35 22 20 C35 9 48 16 50 28 C52 16 65 9 78 20 C95 35 90 60 50 88Z"/>',
     Rectangle: '<rect x="6" y="26" width="88" height="48"/>',
     Oval:      '<ellipse cx="50" cy="50" rx="44" ry="28"/>',
-    Diamond:   '<polygon points="50,5 90,50 50,95 10,50"/>'
+    Diamond:   '<polygon points="50,5 90,50 50,95 10,50"/>',
+    Trapezoid: '<polygon points="30,24 70,24 94,80 6,80"/>'
   };
-  const SHAPE_COLORS = ['#ff6b6b','#4dabf7','#51cf66','#fcc419','#cc5de8','#ff922b','#f783ac','#20c997'];
+  const SHAPE_COLORS = ['#ff6b6b','#4dabf7','#51cf66','#fcc419','#cc5de8','#ff922b','#f783ac','#20c997','#748ffc'];
   const SHAPES = Object.keys(SHAPE_SVG).map((name, i) => ({ id: name, name, color: SHAPE_COLORS[i] }));
 
   const COLORS = [
@@ -395,14 +395,16 @@
   const oops = () => tone([300, 220], 0.15);
 
   // ---------- Hidden adaptive difficulty ----------
-  // Each game keeps a skill score from 0 to 4.99 on this device. A first-try right answer nudges it up,
-  // a miss pulls it down a bit more, so kids who struggle get easier questions until they're winning again.
-  // Kids never see the score or the level.
-  const skillOf = k => +(localStorage.getItem('ll_skill_' + k) || 0);
+  // Each game keeps a skill score from 0 to 4.99. Every game starts easy (score 0, two choices) each time it's opened.
+  // A first-try right answer nudges it up, a miss pulls it down a bit more, so kids who struggle get easier
+  // questions until they're winning again. Kids never see the score or the level. Nothing is saved between visits.
+  const skill = {};
+  Object.keys(localStorage).filter(k => k.startsWith('ll_skill_')).forEach(k => localStorage.removeItem(k));   // old saved levels
+  const skillOf = k => skill[k] || 0;
   const levelOf = k => Math.floor(skillOf(k));
+  const startEasy = k => { skill[k] = 0; };
   function adjustSkill(k, right) {
-    const s = Math.max(0, Math.min(4.99, skillOf(k) + (right ? 0.4 : -0.6)));
-    localStorage.setItem('ll_skill_' + k, s.toFixed(2));
+    skill[k] = Math.max(0, Math.min(4.99, skillOf(k) + (right ? 0.4 : -0.6)));
   }
   // Pick `n` items for a round: the target plus distractors, from the level's pool first.
   function pickOthers(it, pool, all, n, filter = () => true) {
@@ -565,6 +567,7 @@
       pool: lvl => NUMBERS.slice(0, [6, 8, 10, 10, 10][lvl]),
       bubble: o => h('div', { class: 'letter' }, String(o.n)),
       catchAsk: it => ({ q: `Catch number ${it.n}`, say: `Catch number ${it.word}!` }),
+      after: it => `${it.word}!`,
       quiz: () => numberQuiz()
     },
     animals: {
@@ -586,7 +589,7 @@
       hint: 'Tap a shape to hear its name',
       learnCard: it => [h('div', { html: shapeSvg(it) }), h('div', { class: 'lbl' }, it.name)],
       learnSpeak: it => it.name,
-      pool: lvl => SHAPES.slice(0, [4, 6, 8, 8, 8][lvl]),
+      pool: lvl => SHAPES.slice(0, [4, 6, 8, 9, 9][lvl]),
       ask: it => ({ q: 'Find the', show: it.name, showText: true, say: `Find the ${it.name.toLowerCase()}`, card: o => [h('div', { html: shapeSvg(o, 96) })] }),
       after: it => `That's a ${it.name.toLowerCase()}`,
       bubble: o => h('div', { html: shapeSvg(o, 70) }),
@@ -673,6 +676,7 @@
   const progressDots = (round, total) => h('div', { class: 'progress' }, Array.from({ length: total }, (_, i) => i < round ? '🟣' : i === round ? '🟡' : '⚪').join(''));
 
   function quiz(key) {
+    startEasy(key);
     const t = TOPICS[key];
     const recent = [];
     let round = 0, timer;
@@ -720,6 +724,7 @@
   // Catch: the answers float around the screen and the child taps the right one.
   // Hidden level sets how many float, how fast and how big they are.
   function catchGame(key) {
+    startEasy(key);
     const t = TOPICS[key];
     const recent = [];
     let round = 0, timer, raf;
@@ -791,6 +796,7 @@
   // Number quiz: "What number is this?" or "How many?". Kids type the answer or tap the number pad.
   // If they don't get it for a while, the right key on the pad glows gently. Wrong keys are never counted against them.
   function numberQuiz() {
+    startEasy('numbers');
     const recent = [];
     let timer;
     const setT = t => { clearTimeout(timer); timer = t; };
@@ -950,6 +956,7 @@
 
   // Read It: read the word, tap the matching picture.
   function readIt() {
+    startEasy('spelling');
     const recent = [];
     let timer;
     const setT = t => { clearTimeout(timer); timer = t; };
@@ -986,6 +993,7 @@
 
   // Quiz: see the picture, find its word.
   function spellQuiz() {
+    startEasy('spelling');
     const recent = [];
     let timer;
     const setT = t => { clearTimeout(timer); timer = t; };
