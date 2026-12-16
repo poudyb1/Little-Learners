@@ -234,9 +234,9 @@
     ['Y','Yo-yo','🪀'],['Z','Zebra','🦓']
   ].map(([l, w, e]) => ({ id: l, letter: l, word: w, emoji: e }));
 
-  // How the voice says a letter's name. A capital letter on its own is read as its name ("R" says "ar"),
-  // except A, which voices read as the word "a", so it is spelled out as "ay". Spelled-out names like "ar" or "ee" got misread.
-  const ln = l => l === 'A' ? 'ay' : l;
+  // How the voice says a letter's name. A capital letter on its own is read as its name ("R" says "ar").
+  // A gets a full stop ("A.") so it's read as the letter, like an initial, not as the word "a" or a drawn-out "ayy".
+  const ln = l => l === 'A' ? 'A.' : l;
 
   // Numbers 0 to 9, so every answer is one key on a keyboard.
   const NUM_WORDS = ['zero','one','two','three','four','five','six','seven','eight','nine'];
