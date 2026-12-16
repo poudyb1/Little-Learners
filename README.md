@@ -18,7 +18,7 @@ Animal sounds in `sounds/` are trimmed clips from [BigSoundBank](https://bigsoun
 |---|---|
 | Cow | [#2383 Cow moos #3](https://bigsoundbank.com/cow-moos-3-s2383.html) |
 | Dog | #2955 Barking dog #3 |
-| Cat | #1891 Meow cat #3 |
+| Cat | #0098 Small mewing of a cat (first two meows) |
 | Pig | #1658 Grumpy pig, with the mouth #1 (a person imitating a pig) |
 | Sheep | #2343 Sheep #1 |
 | Horse | #0863 Horse Neighing #3 |
