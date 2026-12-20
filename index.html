@@ -124,11 +124,6 @@
   .spotcard .hint { font-size: 15px; opacity: .6; margin-top: 6px; font-family: system-ui, sans-serif; }
   @keyframes popin { from { transform: scale(.4) rotate(-8deg); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
-  /* Keyboard fun: pressed keys pop up on screen */
-  .burst { position: fixed; z-index: 7; pointer-events: none; font-weight: bold; text-shadow: 3px 3px 0 #fff, 5px 5px 0 rgba(59,47,99,.35);
-           animation: burst 1.4s ease-out forwards; }
-  @keyframes burst { 0% { transform: scale(.2) rotate(-20deg); opacity: 0; } 20% { transform: scale(1.2) rotate(6deg); opacity: 1; }
-                     100% { transform: translateY(-140px) scale(1) rotate(0); opacity: 0; } }
 
   /* Catch game: things float around, tap the right one */
   .arena { position: relative; height: clamp(340px, 60vh, 600px); border-radius: 28px; border: 4px dashed rgba(59,47,99,.35);
@@ -458,28 +453,18 @@
     h('div', { class: 'as' }, it.word)], it.word);
 
   // ---------- Keyboard ----------
-  // Kids mash keys, so every key does something fun, and a random key never counts as a wrong answer.
+  // Keys only do something when they mean something on the current screen: a letter on ABC, a number
+  // on Numbers, an answer in a quiz, a letter in Spelling. Random keys (volume, arrows, mashing) do nothing:
+  // no confetti, no sounds, and they never count as a wrong answer.
   // A screen can set keyHandler(key) to use keys its own way (return true if it used the key).
-  let keyHandler = null, lastKeyVoice = 0;
-  const BURST_COLORS = ['#ff6b6b','#4dabf7','#40c057','#cc5de8','#ff922b','#f06595','#12b886','#fab005'];
-  function keyBurst(k) {
-    const isChar = /^[A-Z0-9]$/.test(k);
-    const el = h('div', { class: 'burst', style: `left:${8 + Math.random() * 78}vw; top:${22 + Math.random() * 55}vh; color:${pick(BURST_COLORS)}; font-size:${isChar ? 96 : 70}px` },
-      isChar ? k : pick(['⭐','🎈','🌈','🦋','🌸','🎉','✨','🫧']));
-    document.body.append(el); setTimeout(() => el.remove(), 1500);
-    // speak, but not on every key when they're mashing fast
-    const now = Date.now();
-    if (isChar && !cheering && now - lastKeyVoice > 700) { lastKeyVoice = now; speak(/[A-Z]/.test(k) ? ln(k) : k); }
-    else if (!isChar) tone([400 + Math.random() * 600], 0.06);
-  }
+  let keyHandler = null;
   addEventListener('keydown', e => {
     if (modal || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     if (e.target.tagName === 'INPUT') return;
     const k = e.key.length === 1 ? e.key.toUpperCase() : e.key;
     if ([' ', 'Backspace', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End', "'", '/'].includes(k)) e.preventDefault();
     if (['Shift', 'CapsLock', 'Control', 'Alt', 'Meta', 'Escape'].includes(k)) return;
-    if (keyHandler && keyHandler(k)) return;
-    keyBurst(k === ' ' ? 'Space' : k);
+    if (keyHandler) keyHandler(k);
   });
 
 
@@ -817,7 +802,7 @@
           adjustSkill('numbers', !nudge.helped);
           cheer(); sayThenNext(`${it.word}!`, setT, next);
         } else {
-          wobble(b); if (tapped) softX(b); nudge.miss();
+          if (tapped) { wobble(b); softX(b); nudge.miss(); }   // a typed wrong key does nothing
         }
       };
       const pad = h('div', { class: 'numpad' }, [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => (keys[n] = h('button', { onclick: () => answer(n, true) }, String(n)))));
@@ -936,7 +921,7 @@
             cheer(); sayThenNext(`${letters.map(ln).join(', ')}. ${sayWord(it)}!`, setT, next);
           } else nudge.step(5000);
         } else {
-          if (tapped || b) wobble(b); nudge.miss();
+          if (tapped) { wobble(b); nudge.miss(); }   // a typed wrong key does nothing
         }
       };
       const kb = keyboard(l => press(l, true));
@@ -947,7 +932,7 @@
         h('div', { class: 'slots' }, slots),
         kb);
       const nudge = nudger(() => pos < letters.length ? kb.keys[letters[pos]] : null, 6000);
-      // typing works too; random keys just wobble and never count against the child
+      // typing works too; random keys do nothing and never count against the child
       keyHandler = k => { if (/^[A-Z]$/.test(k)) { press(k, false); return true; } };
       speak(`Spell ${sayWord(it)}`);
     }
