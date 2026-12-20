@@ -124,27 +124,13 @@
   .spotcard .hint { font-size: 15px; opacity: .6; margin-top: 6px; font-family: system-ui, sans-serif; }
   @keyframes popin { from { transform: scale(.4) rotate(-8deg); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
-  /* Keyboard fun: pressed keys pop up on screen */
-  .burst { position: fixed; z-index: 7; pointer-events: none; font-weight: bold; text-shadow: 3px 3px 0 #fff, 5px 5px 0 rgba(59,47,99,.35);
-           animation: burst 1.4s ease-out forwards; }
-  @keyframes burst { 0% { transform: scale(.2) rotate(-20deg); opacity: 0; } 20% { transform: scale(1.2) rotate(6deg); opacity: 1; }
-                     100% { transform: translateY(-140px) scale(1) rotate(0); opacity: 0; } }
-
-  /* Catch game: things float around, tap the right one */
-  .arena { position: relative; height: clamp(340px, 60vh, 600px); border-radius: 28px; border: 4px dashed rgba(59,47,99,.35);
-           background: rgba(255,255,255,.35); overflow: hidden; touch-action: manipulation; }
-  .bubble { position: absolute; border-radius: 50%; background: #fff; border: 4px solid var(--ink); box-shadow: 0 5px 0 var(--ink);
-            display: flex; align-items: center; justify-content: center; cursor: pointer; will-change: transform; }
-  .bubble .letter { font-weight: bold; line-height: 1; }
-  .bubble.gotit { background: #b8f2b0; border-color: #2e9d3a; transition: transform .4s, opacity .4s; opacity: 0; }
-
   /* Number pad and the gentle hint glow */
   .numpad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; max-width: 560px; margin: 18px auto 0; }
   .numpad button { font: inherit; font-size: clamp(34px, 9vw, 48px); font-weight: bold; height: clamp(64px, 16vw, 84px); border-radius: 18px;
                    border: 4px solid var(--ink); background: #fff; color: var(--ink); box-shadow: 0 5px 0 var(--ink); cursor: pointer; }
   .numpad button:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
   .numpad button.right { background: #b8f2b0; border-color: #2e9d3a; }
-  .numpad button.wrong, .kbd button.wrong { animation: shake .4s; }
+  .numpad button.wrong { animation: shake .4s; }
   .glow { animation: glow 1.6s ease-in-out infinite; }
   /* A wrong answer: a big soft X that wobbles and fades. No red, no buzzer. */
   .softx { position: fixed; z-index: 9; pointer-events: none; translate: -50% -50%; animation: softx 1s ease-out forwards; filter: drop-shadow(0 0 6px #fff); }
@@ -165,14 +151,6 @@
   .wordpic { text-align: center; font-size: clamp(64px, 17vw, 140px); line-height: 1.1; min-height: 1.1em; }
   .typed .slot { width: 58px; height: 66px; font-size: 46px; line-height: 62px; }
   .wordpic .w { display: block; font-size: clamp(34px, 9vw, 52px); font-weight: bold; letter-spacing: 6px; }
-  .kbd { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
-  .kbd .krow { display: flex; justify-content: center; gap: 6px; }
-  .kbd button { font: inherit; font-weight: bold; flex: 1 1 0; max-width: 64px; height: 60px; font-size: clamp(20px, 5vw, 30px); border-radius: 12px;
-                border: 3px solid var(--ink); background: #fff; color: var(--ink); box-shadow: 0 4px 0 var(--ink); cursor: pointer; padding: 0; }
-  .kbd button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
-  .kbd button.off { opacity: .25; box-shadow: none; cursor: default; }
-  .kbd button.wide { max-width: 110px; flex: 1.6 1 0; background: #ffe0cc; }
-  @media (max-width: 480px) { .kbd .krow { gap: 4px; } .kbd button { height: 50px; border-width: 2px; border-radius: 9px; } }
   .wordcard .lbl { font-size: clamp(30px, 8vw, 44px); letter-spacing: 4px; }
 
   /* Spelling */
@@ -196,6 +174,90 @@
   .row { display: flex; gap: 22px; justify-content: center; flex-wrap: wrap; margin-top: 26px; }
   .row .tile { min-width: 200px; transform: none; }
   .note { margin-top: 34px; text-align: center; font-size: 15px; color: #6a5f90; font-family: system-ui, sans-serif; }
+
+
+  /* Build-a-Word: letter bubbles in keyboard rows. Letters that can't make a word pop away. */
+  .bfield { max-width: 760px; margin: 6px auto 0; display: flex; flex-direction: column; gap: clamp(6px, 1.6vw, 12px); }
+  .brow { display: flex; justify-content: center; gap: clamp(4px, 1.4vw, 12px); }
+  .bbub { width: clamp(30px, 8.6vw, 64px); height: clamp(30px, 8.6vw, 64px); border-radius: 50%; border: 3px solid #3b8bd6; cursor: pointer; padding: 0;
+          font: inherit; font-weight: bold; font-size: clamp(17px, 4.8vw, 32px); color: var(--ink); line-height: 1;
+          background: radial-gradient(circle at 32% 28%, #fff 0 16%, #e3f5ff 40%, #a5dcff 100%); box-shadow: 0 3px 0 #3b8bd6;
+          animation: bubbob 2.8s ease-in-out infinite; transition: transform .35s, opacity .35s; }
+  .bbub:nth-child(3n+1) { animation-delay: -.9s; } .bbub:nth-child(3n+2) { animation-delay: -1.8s; }
+  @keyframes bubbob { 0%,100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+  .bbub.gone { opacity: 0; transform: scale(1.8); pointer-events: none; }
+  .bbub.back { animation: popin .4s, bubbob 2.8s ease-in-out .4s infinite; }
+  .bw-again { display: block; margin: 14px auto 0; }
+  .alive { position: fixed; z-index: 6; pointer-events: none; font-size: clamp(110px, 26vw, 200px); line-height: 1; top: 42vh; }
+  .alive.walk { animation: walk 3.2s linear forwards; }
+  .alive.fly  { animation: fly 3.2s ease-in-out forwards; }
+  .alive.grow { left: 50%; animation: grow 2.6s ease-out forwards; }
+  @keyframes walk { 0% { left: 105vw; transform: translateY(0); } 25% { transform: translateY(-18px); } 50% { transform: translateY(0); } 75% { transform: translateY(-18px); } 100% { left: -30vw; transform: translateY(0); } }
+  @keyframes fly { 0% { left: 105vw; top: 60vh; } 30% { top: 22vh; } 60% { top: 44vh; } 100% { left: -30vw; top: 15vh; } }
+  @keyframes grow { 0% { transform: translateX(-50%) scale(.2) rotate(-20deg); opacity: 0; } 25% { transform: translateX(-50%) scale(1.15) rotate(8deg); opacity: 1; }
+                    45% { transform: translateX(-50%) scale(1) rotate(-6deg); } 65% { transform: translateX(-50%) scale(1.1) rotate(4deg); } 85% { opacity: 1; }
+                    100% { transform: translateX(-50%) scale(1) rotate(0); opacity: 0; } }
+
+  /* Dragging: a copy follows the finger */
+  .ghost { box-shadow: 0 12px 24px rgba(59,47,99,.3) !important; }
+
+  /* Color Mixing */
+  .paints { display: flex; justify-content: center; gap: clamp(14px, 4vw, 34px); flex-wrap: wrap; margin: 6px 0 10px; }
+  .paint { width: clamp(78px, 20vw, 110px); height: clamp(78px, 20vw, 110px); cursor: grab; touch-action: none; border-radius: 50%; }
+  .paint svg { width: 100%; height: 100%; display: block; }
+  .paint .pname { display: none; }
+  .bowlwrap { text-align: center; margin: 4px auto 0; }
+  .bowl { width: clamp(220px, 60vw, 320px); display: inline-block; }
+  .bowl.swirl { animation: swirl .9s ease-in-out; }
+  @keyframes swirl { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-6deg) scale(1.05); } 75% { transform: rotate(6deg) scale(1.05); } }
+  .mixsay { text-align: center; font-size: clamp(26px, 7vw, 40px); font-weight: bold; min-height: 1.4em; margin-top: 4px; }
+  .mixsay .dot { display: inline-block; width: .8em; height: .8em; border-radius: 50%; border: 3px solid var(--ink); vertical-align: -0.1em; margin: 0 .15em; }
+  .shelf { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; min-height: 56px; margin-top: 14px; }
+  .shelf span { width: 48px; height: 48px; border-radius: 50%; border: 3px solid var(--ink); animation: popin .4s; }
+
+  /* Shape Builder */
+  .board { display: block; margin: 0 auto; width: clamp(240px, 70vw, 360px); height: auto; overflow: visible; }
+  .board .slot-shape { fill: rgba(255,255,255,.55); stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: 4 3; }
+  .board .filled { stroke-dasharray: none; stroke-width: 1.6; animation: popin .35s; transform-box: fill-box; transform-origin: center; }
+  .board.go-up { animation: goup 2.2s ease-in forwards; } .board.go-side { animation: goside 2.2s ease-in forwards; } .board.bounce { animation: cardpop .6s 2; }
+  @keyframes goup { 30% { transform: translateY(8px); } 100% { transform: translateY(-120vh); } }
+  @keyframes goside { 20% { transform: translateX(-10px); } 100% { transform: translateX(120vw); } }
+  .tray { display: flex; justify-content: center; align-items: flex-end; gap: clamp(14px, 4vw, 30px); flex-wrap: wrap; margin-top: 22px; min-height: 90px; }
+  .piece { cursor: grab; touch-action: none; border-radius: 16px; padding: 6px; background: rgba(255,255,255,.6); line-height: 0; }
+  .piece svg { display: block; overflow: visible; }
+  .piece.glow { animation: glowpiece 1.6s ease-in-out infinite; }
+  @keyframes glowpiece { 0%,100% { box-shadow: 0 0 0 0 rgba(255,214,0,0); } 50% { box-shadow: 0 0 0 10px rgba(255,214,0,.8); background: #fff6c2; } }
+
+
+  /* Dot Connect */
+  .dotboard { display: block; margin: 0 auto; width: clamp(260px, 76vw, 420px); height: auto; overflow: visible; background: rgba(255,255,255,.55); border-radius: 24px; }
+  .dotboard .line { fill: none; stroke: #4c6ef5; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  .dotboard .shape { stroke: none; opacity: 0; transition: opacity .6s; }
+  .dotboard.done .shape { opacity: .9; }
+  .dotboard .dot { fill: #fff; stroke: var(--ink); stroke-width: 1.4; }
+  .dotboard .dot.on { fill: #4c6ef5; }
+  .dotboard .num { font: bold 7px "Baloo 2", "Comic Sans MS", sans-serif; fill: var(--ink); pointer-events: none; }
+  .dotboard .hit { fill: transparent; cursor: pointer; }
+  .dotboard .dot.glow { animation: dotglow 1.2s ease-in-out infinite; }
+  @keyframes dotglow { 0%,100% { fill: #fff; } 50% { fill: #ffe066; stroke-width: 2.4; } }
+  .dotreveal { text-align: center; font-size: clamp(90px, 24vw, 150px); line-height: 1; min-height: 1em; margin-top: 8px; }
+  .dotreveal span { display: inline-block; animation: popin .5s; }
+
+  /* Fishing (in every topic): fish swim by carrying the answers */
+  .sea { position: relative; height: clamp(320px, 56vh, 520px); border-radius: 28px; overflow: hidden; border: 4px solid #1971c2;
+         background: linear-gradient(180deg, #a5d8ff 0%, #4dabf7 40%, #1c7ed6 100%); touch-action: manipulation; }
+  .sea::after { content: "🌿 🪸 🌿 🐚 🌿 🪸 🌿"; position: absolute; bottom: 0; left: 0; right: 0; text-align: center; font-size: 34px; letter-spacing: 18px; pointer-events: none; }
+  .fish { position: absolute; left: 0; top: 0; display: flex; align-items: center; cursor: pointer; will-change: transform; }
+  .fish .fe { display: inline-block; line-height: 1; }
+  .fish .fl { position: absolute; left: 50%; top: 50%; translate: -50% -50%; background: #fff; border: 3px solid var(--ink); border-radius: 50%;
+              font-weight: bold; color: var(--ink); display: flex; align-items: center; justify-content: center; line-height: 1; }
+  .fish .fl .emoji, .fish .fl .letter { line-height: 1; }
+  .fish.glow { animation: none; }
+  .fish.glow .fe svg { animation: shapeglow 1.2s ease-in-out infinite; }
+  @keyframes shapeglow { 0%,100% { filter: none; } 50% { filter: drop-shadow(0 0 10px #ffd400) drop-shadow(0 0 4px #ffd400); } }
+  .fish.glow .fl { animation: fishglow 1.2s ease-in-out infinite; }
+  @keyframes fishglow { 0%,100% { box-shadow: 0 0 0 0 rgba(255,214,0,0); } 50% { box-shadow: 0 0 0 10px rgba(255,214,0,.9); background: #fff6c2; } }
+  .fish.caught { transition: transform .8s ease-in, opacity .8s; opacity: 0; }
 
   /* Parent corner */
   .modal { position: fixed; inset: 0; background: rgba(59,47,99,.55); display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
@@ -270,7 +332,7 @@
     ['Purple','#9c36b5'],['Pink','#f783ac'],['Brown','#8d5524'],['Black','#212529'],['White','#ffffff']
   ].map(([name, hex]) => ({ id: name, name, hex }));
 
-  // Three-letter words with a picture each. These drive Free Play, Spell It, Read It and Quiz.
+  // Three-letter words with a picture each. These drive Build-a-Word, Read It and Quiz.
   const WORDS3 = [
     ['ANT','🐜'],['APE','🦍'],['ARM','💪'],['ART','🎨'],['AXE','🪓'],['BAG','👜'],['BAT','🦇'],['BED','🛏️'],['BEE','🐝'],['BOW','🎀'],
     ['BOX','📦'],['BOY','👦'],['BUG','🐛'],['BUS','🚌'],['CAB','🚕'],['CAN','🥫'],['CAP','🧢'],['CAR','🚗'],['CAT','🐈'],['COW','🐄'],
@@ -458,28 +520,18 @@
     h('div', { class: 'as' }, it.word)], it.word);
 
   // ---------- Keyboard ----------
-  // Kids mash keys, so every key does something fun, and a random key never counts as a wrong answer.
+  // Keys only do something when they mean something on the current screen: a letter on ABC, a number
+  // on Numbers, an answer in a quiz, a letter in Spelling. Random keys (volume, arrows, mashing) do nothing:
+  // no confetti, no sounds, and they never count as a wrong answer.
   // A screen can set keyHandler(key) to use keys its own way (return true if it used the key).
-  let keyHandler = null, lastKeyVoice = 0;
-  const BURST_COLORS = ['#ff6b6b','#4dabf7','#40c057','#cc5de8','#ff922b','#f06595','#12b886','#fab005'];
-  function keyBurst(k) {
-    const isChar = /^[A-Z0-9]$/.test(k);
-    const el = h('div', { class: 'burst', style: `left:${8 + Math.random() * 78}vw; top:${22 + Math.random() * 55}vh; color:${pick(BURST_COLORS)}; font-size:${isChar ? 96 : 70}px` },
-      isChar ? k : pick(['⭐','🎈','🌈','🦋','🌸','🎉','✨','🫧']));
-    document.body.append(el); setTimeout(() => el.remove(), 1500);
-    // speak, but not on every key when they're mashing fast
-    const now = Date.now();
-    if (isChar && !cheering && now - lastKeyVoice > 700) { lastKeyVoice = now; speak(/[A-Z]/.test(k) ? ln(k) : k); }
-    else if (!isChar) tone([400 + Math.random() * 600], 0.06);
-  }
+  let keyHandler = null;
   addEventListener('keydown', e => {
     if (modal || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     if (e.target.tagName === 'INPUT') return;
     const k = e.key.length === 1 ? e.key.toUpperCase() : e.key;
     if ([' ', 'Backspace', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End', "'", '/'].includes(k)) e.preventDefault();
     if (['Shift', 'CapsLock', 'Control', 'Alt', 'Meta', 'Escape'].includes(k)) return;
-    if (keyHandler && keyHandler(k)) return;
-    keyBurst(k === ' ' ? 'Space' : k);
+    if (keyHandler) keyHandler(k);
   });
 
 
@@ -542,7 +594,7 @@
   const CHOICES = [2, 3, 4, 4, 6];
   const KEY_OF = { abc: o => o.letter };
   // In a game, pressing the right key is the same as tapping the right answer. Any other key just pops up for fun.
-  const answerKey = (key, it, el) => { keyHandler = k => { if (KEY_OF[key] && KEY_OF[key](it) === k) { el().dispatchEvent(new Event(el().classList.contains('bubble') ? 'pointerdown' : 'click')); return true; } }; };
+  const answerKey = (key, it, el) => { keyHandler = k => { if (KEY_OF[key] && KEY_OF[key](it) === k) { el().dispatchEvent(new Event('click')); return true; } }; };
   const TOPICS = {
     abc: {
       title: 'Learn ABCs', desc: 'Letters A to Z', pics: ['🅰️','🐝','🍎'], color: '#ff6b6b', items: LETTERS,
@@ -593,6 +645,11 @@
       ask: it => ({ q: 'Find the', show: it.name, showText: true, say: `Find the ${it.name.toLowerCase()}`, card: o => [h('div', { html: shapeSvg(o, 96) })] }),
       after: it => `That's a ${it.name.toLowerCase()}`,
       bubble: o => h('div', { html: shapeSvg(o, 70) }),
+      // In Fishing, the fish's body is the shape itself, with a small dark tail and an eye.
+      fishBody: (o, size) => `<svg viewBox="0 0 130 100" width="${size * 1.3}" height="${size}" style="overflow:visible">
+        <polygon points="14,38 56,50 14,62" fill="#3b2f63"/>
+        <g transform="translate(26,0)" style="fill:${o.color};stroke:#3b2f63;stroke-width:4">${SHAPE_SVG[o.name]}</g>
+        <circle cx="91" cy="52" r="6" fill="#fff" stroke="#3b2f63" stroke-width="2"/><circle cx="93" cy="52" r="2.6" fill="#3b2f63"/></svg>`,
       catchAsk: it => ({ q: `Catch the ${it.name.toLowerCase()}`, say: `Catch the ${it.name.toLowerCase()}!` })
     },
     colors: {
@@ -618,25 +675,34 @@
     currentTopic = null; keyHandler = null; closeSpot();
     hush(); cheering = false; if (activeNudge) activeNudge.stop();
     document.getElementById('cheer').innerHTML = '';
-    document.querySelectorAll('.confetti').forEach(c => c.remove());
+    document.querySelectorAll('.confetti, .ghost, .alive').forEach(c => c.remove());
     setTheme(theme);
     app.innerHTML = ''; app.append(...kids); window.scrollTo(0, 0);
   }
 
+  const EXTRA_GAMES = [
+    { title: 'Mix Colors', desc: 'Make new colors', pics: ['🎨','🖌️','🌈'], color: '#e64980', open: () => mixColors() },
+    { title: 'Shape Builder', desc: 'Build with shapes', pics: ['🏠','🚀','🔺'], color: '#7950f2', open: () => shapeBuilder() },
+    { title: 'Dot Connect', desc: 'Tap 1, 2, 3 to draw', pics: ['1️⃣','✏️','⭐'], color: '#1c7ed6', open: () => dotConnect() }
+  ];
   function home() {
     screen('home',
       h('h2', {}, "Let's play and learn!"),
       h('p', { class: 'sub' }, 'Pick a game 👇'),
       h('div', { class: 'tiles' }, Object.entries(TOPICS).map(([key, t]) =>
-        h('button', { class: 'tile', style: `background:${t.color}`, onclick: () => t.spelling ? spellFree() : topic(key) },
+        h('button', { class: 'tile', style: `background:${t.color}`, onclick: () => t.spelling ? buildWord() : topic(key) },
           h('span', { class: 'pics' }, t.pics.map(p => h('span', {}, p))),
           h('span', { class: 'name' }, t.title),
-          h('span', { class: 'desc' }, t.desc)))),
+          h('span', { class: 'desc' }, t.desc))),
+        EXTRA_GAMES.map(g => h('button', { class: 'tile', style: `background:${g.color}`, onclick: g.open },
+          h('span', { class: 'pics' }, g.pics.map(p => h('span', {}, p))),
+          h('span', { class: 'name' }, g.title),
+          h('span', { class: 'desc' }, g.desc)))),
       h('p', { class: 'note' }, 'Turn the sound on: questions and answers are read out loud. Grown-ups: tap 👪 to set a play-time limit.')
     );
   }
 
-  // One tap from home: cards to tap and hear, with big Quiz and Catch buttons on top.
+  // One tap from home: cards to tap and hear, with big Quiz and Fishing buttons on top.
   let currentTopic = null;
   function topic(key) {
     const t = TOPICS[key];
@@ -646,7 +712,7 @@
       h('p', { class: 'sub' }, t.hint),
       h('div', { class: 'playbar' },
         h('button', { class: 'playbtn', style: `background:${t.color}`, onclick: () => t.quiz ? t.quiz() : quiz(key) }, '🎮 Quiz'),
-        h('button', { class: 'playbtn', style: 'background:#ff6b9a', onclick: () => catchGame(key) }, '🎯 Catch')),
+        h('button', { class: 'playbtn', style: 'background:#ff6b9a', onclick: () => catchGame(key) }, '🎣 Fishing')),
       h('div', { class: t.bigCards ? 'grid big' : 'grid' }, t.items.map(it => {
         const c = h('div', { class: 'card', role: 'button', onclick: () => tapCard(it, c) }, t.learnCard(it));
         cards[it.id] = c;
@@ -721,69 +787,75 @@
     next();
   }
 
-  // Catch: the answers float around the screen and the child taps the right one.
-  // Hidden level sets how many float, how fast and how big they are.
+  // Fishing: fish swim by, each carrying a letter, number, shape, animal or color in a bubble.
+  // The child taps the fish with the one they hear ("Catch the B!"). Tapping is how you catch; keys do nothing here.
+  // The hidden level sets how many fish swim and how fast.
+  const FISH = ['🐟', '🐠', '🐡', '🐟', '🐠'];
   function catchGame(key) {
     startEasy(key);
     const t = TOPICS[key];
     const recent = [];
-    let round = 0, timer, raf;
+    let timer, raf;
     const setT = t => { clearTimeout(timer); timer = t; };
-    cleanup = () => { clearTimeout(timer); cancelAnimationFrame(raf); };
-    keyHandler = () => false;   // in Catch, keys only pop up for fun: tapping is how you catch
-
     function next() {
       cancelAnimationFrame(raf);
       const lvl = levelOf(key);
       const pool = t.pool(lvl);
       const it = nextTarget(pool, recent);
       const a = t.catchAsk(it);
-      const count = [2, 3, 4, 5, 6][lvl];
-      const speed = [40, 60, 85, 110, 140][lvl];
+      const count = [3, 3, 4, 5, 6][lvl], speed = [40, 55, 70, 90, 110][lvl];
       const items = shuffle([it, ...pickOthers(it, pool, t.items, count - 1, t.optionFilter ? t.optionFilter(it) : undefined)]);
-      let missed = false, locked = false, targetEl;
       const ask = () => a.play ? a.play() : speak(a.say);
-
-      const arena = h('div', { class: 'arena' });
+      const sea = h('div', { class: 'sea' });
       screen(key,
         h('div', { class: 'prompt' }, h('div', { class: 'q' }, a.q), h('div', { style: 'margin-top:8px' }, h('button', { class: 'say', onclick: ask }, '🔈 Say it again'))),
-        arena
-      );
-      const nudge = nudger(() => targetEl, 12000);
-      const W = arena.clientWidth, H = arena.clientHeight;
-      const size = Math.round(Math.min(W, H) * [0.34, 0.3, 0.26, 0.23, 0.2][lvl]);
-      const bubbles = items.map((o, i) => {
-        const el = h('div', { class: 'bubble', style: `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.55)}px` }, t.bubble(o));
-        el.querySelectorAll('svg').forEach(svg => { svg.setAttribute('width', size * 0.62); svg.setAttribute('height', size * 0.62); });
-        const ang = Math.random() * Math.PI * 2;
-        // spread starting spots across the arena so they don't overlap
-        const b = { o, el, x: (W - size) * ((i + 0.5) / items.length), y: Math.random() * (H - size), vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed };
-        if (o.id === it.id) targetEl = el;
-        el.addEventListener('pointerdown', e => {
+        sea);
+      keyHandler = () => false;
+      const gen = screenGen;
+      const W = sea.clientWidth, H = sea.clientHeight - 40;
+      const size = Math.round(Math.max(76, Math.min(130, H / items.length * 0.9)));
+      const badge = Math.round(size * 0.56);
+      let locked = false, missed = false, targetEl;
+      const fish = items.map((o, i) => {
+        const dir = Math.random() < 0.5 ? -1 : 1;
+        const f = { o, dir, x: Math.random() * (W - size), y: (H - size) * (i + 0.5) / items.length, ph: Math.random() * 6, v: speed * (0.8 + Math.random() * 0.4) };
+        if (t.fishBody) {
+          // the fish is the shape: its body is drawn as the shape, facing the way it swims
+          f.el = h('div', { class: 'fish', style: `width:${size * 1.3}px;height:${size}px` },
+            h('span', { class: 'fe', style: `transform:scaleX(${dir})`, html: t.fishBody(o, size) }));
+        } else {
+          const inner = t.bubble(o);
+          inner.querySelectorAll('svg').forEach(svg => { svg.setAttribute('width', badge * 0.78); svg.setAttribute('height', badge * 0.78); });
+          f.el = h('div', { class: 'fish', style: `width:${size}px;height:${size}px` },
+            h('span', { class: 'fe', style: `font-size:${size}px;transform:scaleX(${-dir})` }, pick(FISH)),
+            h('span', { class: 'fl', style: `width:${badge}px;height:${badge}px;font-size:${Math.round(badge * 0.6)}px` }, inner));
+        }
+        if (o.id === it.id) targetEl = f.el;
+        f.el.addEventListener('pointerdown', e => {
           e.preventDefault();
           if (locked) return;
           if (o.id === it.id) {
-            locked = true; nudge.stop(); el.classList.add('gotit'); el.style.transform += ' scale(1.6)'; yay();
+            locked = true; nudge.stop(); f.caught = true;
+            f.el.classList.add('caught'); f.el.style.transform += ' translateY(-260px) rotate(-30deg) scale(1.3)';
             if (!missed && !nudge.helped) adjustSkill(key, true);
-            cheer(); round++;
+            yay(); cheer();
             if (t.cheerPlay) thenNext(done => t.cheerPlay(it, done), 9000, setT, next);
             else sayThenNext(t.after(it), setT, next);
-          } else {
-            if (!missed) adjustSkill(key, false);
-            missed = true; softX(el); nudge.miss();
-          }
+          } else { if (!missed) adjustSkill(key, false); missed = true; softX(f.el); nudge.miss(); }
         });
-        arena.append(el);
-        return b;
+        sea.append(f.el);
+        return f;
       });
+      const nudge = nudger(() => targetEl, 10000);
       let last = performance.now();
       const step = now => {
+        if (gen !== screenGen) return;
         const dt = Math.min(0.05, (now - last) / 1000); last = now;
-        if (!locked) for (const b of bubbles) {
-          b.x += b.vx * dt; b.y += b.vy * dt;
-          if (b.x < 0) { b.x = 0; b.vx = Math.abs(b.vx); } if (b.x > W - size) { b.x = W - size; b.vx = -Math.abs(b.vx); }
-          if (b.y < 0) { b.y = 0; b.vy = Math.abs(b.vy); } if (b.y > H - size) { b.y = H - size; b.vy = -Math.abs(b.vy); }
-          b.el.style.transform = `translate(${b.x}px, ${b.y}px)`;
+        for (const f of fish) {
+          if (f.caught) continue;
+          f.x += f.dir * f.v * dt; f.ph += dt;
+          if (f.x > W) f.x = -size; if (f.x < -size) f.x = W;
+          f.el.style.transform = `translate(${f.x}px, ${f.y + Math.sin(f.ph * 2) * 8}px)`;
         }
         raf = requestAnimationFrame(step);
       };
@@ -817,7 +889,7 @@
           adjustSkill('numbers', !nudge.helped);
           cheer(); sayThenNext(`${it.word}!`, setT, next);
         } else {
-          wobble(b); if (tapped) softX(b); nudge.miss();
+          if (tapped) { wobble(b); softX(b); nudge.miss(); }   // a typed wrong key does nothing
         }
       };
       const pad = h('div', { class: 'numpad' }, [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => (keys[n] = h('button', { onclick: () => answer(n, true) }, String(n)))));
@@ -850,14 +922,14 @@
     speak('You did it! Great playing!');
   }
 
-  // ---------- Spelling: Free Play, Spell It, Read It, Quiz ----------
+  // ---------- Spelling: Build-a-Word, Read It, Quiz ----------
   // None of these end after a few words: kids keep going as long as they like. Words get longer as the hidden level rises.
-  const SPELL_MODES = [['free', '⌨️ Free Play'], ['spell', '✏️ Spell It'], ['read', '👀 Read It'], ['quiz', '🎮 Quiz']];
+  const SPELL_MODES = [['build', '🫧 Build-a-Word'], ['read', '👀 Read It'], ['quiz', '🎮 Quiz']];
   function spellScreen(mode, ...kids) {
     screen('spelling',
       h('h2', {}, 'Spelling'),
       h('div', { class: 'tabs' }, SPELL_MODES.map(([m, label]) =>
-        h('button', { class: 'tab' + (m === mode ? ' on' : ''), onclick: () => ({ free: spellFree, spell: spellIt, read: readIt, quiz: spellQuiz })[m]() }, label))),
+        h('button', { class: 'tab' + (m === mode ? ' on' : ''), onclick: () => ({ build: buildWord, read: readIt, quiz: spellQuiz })[m]() }, label))),
       ...kids);
   }
   // word pool for the current hidden level: 3 letters only at first, longer words mixed in later
@@ -867,91 +939,56 @@
     el.innerHTML = ''; el.append(h('span', {}, w.emoji), h('span', { class: 'w' }, w.word));
   }
 
-  // On-screen keyboard. isOn(letter) decides which keys are lit; press(letter) handles a key.
-  const KBD_ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
-  function keyboard(press, back) {
-    const keys = {};
-    const el = h('div', { class: 'kbd' }, KBD_ROWS.map((row, r) => h('div', { class: 'krow' },
-      row.split('').map(l => (keys[l] = h('button', { onclick: () => press(l) }, l))),
-      r === 2 && back ? h('button', { class: 'wide', 'aria-label': 'Delete', onclick: back }, '⌫') : null)));
-    el.keys = keys;
-    el.refresh = isOn => { for (const [l, b] of Object.entries(keys)) b.classList.toggle('off', !isOn(l)); };
-    return el;
+  // Build-a-Word: every letter is a bubble, laid out like a keyboard. Tap (or type) a letter and it goes into
+  // the word; every bubble that can no longer make a word pops away, so only useful letters are left.
+  // A finished three-letter word is spelled out, said, and comes to life. Then all the bubbles come back.
+  const WALKERS = ['ANT','APE','CAT','COW','CUB','DOG','FOX','HEN','PIG','RAM','RAT','BUG','BOY','KID','MAN','MOM','RUN','BUS','CAB','CAR','VAN'];
+  const FLYERS = ['BAT','BEE','FLY','OWL','JET','BOW'];
+  function comeAlive(it) {
+    const kind = WALKERS.includes(it.word) ? 'walk' : FLYERS.includes(it.word) ? 'fly' : 'grow';
+    aliveEl(it.emoji, kind);
   }
-
-  // Free Play: type letters. Only letters that can still make a word stay lit. A finished word is said out loud with its picture.
-  function spellFree() {
-    let typed = '', timer;
-    cleanup = () => clearTimeout(timer);
+  const BUBBLE_ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+  function buildWord() {
     const words = WORDS3;
+    let typed = '', busy = false;
+    const gen0 = screenGen + 1;
     const slotsEl = h('div', { class: 'typed' });
     const pic = h('div', { class: 'wordpic' }, '✨');
-    const canAdd = l => words.some(w => w.word.startsWith(typed + l));
+    const bubbles = {};
+    const field = h('div', { class: 'bfield' }, BUBBLE_ROWS.map(row => h('div', { class: 'brow' },
+      row.split('').map(l => (bubbles[l] = h('button', { class: 'bbub', 'aria-label': l, onclick: () => press(l) }, l))))));
+    const canAdd = l => typed.length < 3 && words.some(w => w.word.startsWith(typed + l));
     const render = () => {
       slotsEl.innerHTML = '';
       for (let i = 0; i < 3; i++) slotsEl.append(h('div', { class: 'slot' }, typed[i] || ''));
-      kb.refresh(l => typed.length < 3 && canAdd(l));
+      for (const [l, b] of Object.entries(bubbles)) {
+        const on = !busy && canAdd(l), gone = b.classList.contains('gone');
+        if (!on && !gone) { b.classList.remove('back'); b.classList.add('gone'); }
+        if (on && gone) { b.classList.remove('gone'); b.classList.add('back'); }
+      }
     };
-    const press = l => {
-      if (typed.length >= 3 || !canAdd(l)) { wobble(kb.keys[l]); return; }
-      typed += l; speak(ln(l)); tone([660], 0.06); render();
+    const startOver = () => { if (busy) return; typed = ''; pic.textContent = '✨'; render(); };
+    function press(l) {
+      if (busy || !canAdd(l)) return;
+      typed += l; speak(ln(l)); tone([600 + typed.length * 120], 0.07);
       const w = words.find(x => x.word === typed);
-      if (w) {
-        showWordPic(pic, w); yay(); cheer();
-        setTimeout(() => speak(`${w.word.split('').map(ln).join(', ')}. ${sayWord(w)}!`), 300);
-        timer = setTimeout(() => { typed = ''; render(); }, 3200);
-      } else pic.textContent = '✨';
-    };
-    const back = () => { clearTimeout(timer); typed = typed.slice(0, -1); pic.textContent = '✨'; render(); };
-    const kb = keyboard(press, back);
-    spellScreen('free', h('p', { class: 'sub' }, 'Type letters to make a word!'), pic, slotsEl, kb);
+      if (w) busy = true;
+      render();
+      if (!w) return;
+      showWordPic(pic, w); yay(); cheer(); comeAlive(w);
+      const done = () => { if (screenGen !== gen0) return; busy = false; typed = ''; pic.textContent = '✨'; render(); };
+      const safety = setTimeout(done, 9000);
+      setTimeout(() => speak(`${w.word.split('').map(ln).join(', ')}. ${sayWord(w)}!`, () => { clearTimeout(safety); setTimeout(done, 1500); }), 300);
+    }
+    spellScreen('build', h('p', { class: 'sub' }, 'Tap the bubbles to make a word!'), pic, slotsEl, field,
+      h('button', { class: 'say bw-again', onclick: startOver }, '↺ Start over'));
     keyHandler = k => {
-      if (k === 'Backspace') { back(); return true; }
-      if (/^[A-Z]$/.test(k)) { if (typed.length < 3 && canAdd(k)) press(k); return true; }   // grey keys do nothing
+      if (k === 'Backspace') { startOver(); return true; }
+      if (/^[A-Z]$/.test(k) && canAdd(k)) { press(k); return true; }   // letters that can't make a word do nothing
     };
     render();
-    speak('Type letters to make a word!');
-  }
-
-  // Spell It: see the picture, hear the word, type its letters on the keyboard. Three-letter words only.
-  // No help at first; if the child seems stuck, the next key starts to glow. Wrong keys just wobble.
-  function spellIt() {
-    const recent = [];
-    let timer;
-    const setT = t => { clearTimeout(timer); timer = t; };
-    cleanup = () => clearTimeout(timer);
-    function next() {
-      const it = nextTarget(WORDS3, recent);
-      const letters = it.word.split('');
-      let pos = 0;
-      const slots = letters.map(() => h('div', { class: 'slot' }, ''));
-      const press = (l, tapped) => {
-        if (pos >= letters.length) return;
-        const b = kb.keys[l];
-        if (l === letters[pos]) {
-          speak(ln(l)); tone([660], 0.08);
-          slots[pos].textContent = l; pos++;
-          if (pos === letters.length) {
-            nudge.stop(); yay(); if (!nudge.helped) adjustSkill('spelling', true);
-            cheer(); sayThenNext(`${letters.map(ln).join(', ')}. ${sayWord(it)}!`, setT, next);
-          } else nudge.step(5000);
-        } else {
-          if (tapped || b) wobble(b); nudge.miss();
-        }
-      };
-      const kb = keyboard(l => press(l, true));
-      spellScreen('spell',
-        h('div', { class: 'prompt' },
-          h('div', { class: 'show' }, it.emoji),
-          h('button', { class: 'say', onclick: () => speak(`${sayWord(it)}. ${letters.map(ln).join(', ')}`) }, '🔈 Help me')),
-        h('div', { class: 'slots' }, slots),
-        kb);
-      const nudge = nudger(() => pos < letters.length ? kb.keys[letters[pos]] : null, 6000);
-      // typing works too; random keys just wobble and never count against the child
-      keyHandler = k => { if (/^[A-Z]$/.test(k)) { press(k, false); return true; } };
-      speak(`Spell ${sayWord(it)}`);
-    }
-    next();
+    speak('Tap the bubbles to make a word!');
   }
 
   // Read It: read the word, tap the matching picture.
@@ -1035,6 +1072,216 @@
     soundBtn.textContent = soundOn ? '🔊' : '🔇';
     if (!soundOn) hush();
   });
+
+  // ---------- Drag or tap ----------
+  // Press and drag: a copy follows the finger and onDrop(x, y) says where it landed (return true to keep it).
+  // A press without moving is a tap.
+  function dragOrTap(el, onTap, onDrop) {
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      const r = el.getBoundingClientRect(), sx = e.clientX, sy = e.clientY;
+      let ghost = null;
+      const move = ev => {
+        const dx = ev.clientX - sx, dy = ev.clientY - sy;
+        if (!ghost && Math.hypot(dx, dy) > 8) {
+          ghost = el.cloneNode(true); ghost.classList.add('ghost'); ghost.classList.remove('glow');
+          ghost.style.cssText += `;position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;z-index:20;pointer-events:none`;
+          document.body.append(ghost); el.style.opacity = '.3';
+        }
+        if (ghost) ghost.style.transform = `translate(${dx}px, ${dy}px) scale(1.08)`;
+      };
+      const up = ev => {
+        removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+        el.style.opacity = '';
+        if (!ghost) { if (ev.type === 'pointerup' && onTap) onTap(); return; }
+        if (ev.type === 'pointerup' && onDrop(ev.clientX, ev.clientY)) { ghost.remove(); return; }
+        ghost.style.transition = 'transform .3s'; ghost.style.transform = ''; setTimeout(() => ghost.remove(), 300);
+      };
+      addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    });
+  }
+  const inside = (el, x, y, pad = 0) => { const r = el.getBoundingClientRect(); return x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad; };
+
+  // ---------- Color Mixing ----------
+  // Drag (or tap) two paints into the bowl to see what color they make. Nothing to get right or wrong: it's for exploring.
+  const PAINTS = [['Red', '#e03131'], ['Yellow', '#fcc419'], ['Blue', '#1c7ed6'], ['White', '#ffffff']].map(([name, hex]) => ({ name, hex }));
+  const MIXES = {
+    'Red+Yellow': ['orange', '#fd7e14'], 'Blue+Yellow': ['green', '#2f9e44'], 'Blue+Red': ['purple', '#9c36b5'],
+    'Red+White': ['pink', '#f783ac'], 'Blue+White': ['light blue', '#74c0fc'], 'White+Yellow': ['light yellow', '#ffec99']
+  };
+  const BOWL_SVG = fill => `<svg viewBox="0 0 200 130"><ellipse cx="100" cy="34" rx="92" ry="22" fill="#fff" stroke="#3b2f63" stroke-width="5"/>
+    <ellipse class="paintpool" cx="100" cy="36" rx="80" ry="16" fill="${fill}"/>
+    <path d="M8 34 C14 100 52 124 100 124 C148 124 186 100 192 34 C186 52 150 58 100 58 C50 58 14 52 8 34Z" fill="#ffd8a8" stroke="#3b2f63" stroke-width="5"/></svg>`;
+  function mixColors() {
+    startEasy('mix');
+    let inBowl = [], busy = false, timer;
+    const bowl = h('div', { class: 'bowl', html: BOWL_SVG('#f1ecff') });
+    const sayEl = h('div', { class: 'mixsay' }, '');
+    const shelf = h('div', { class: 'shelf' });
+    const made = new Set();
+    const setPool = hex => bowl.querySelector('.paintpool').setAttribute('fill', hex);
+    const add = c => {
+      if (busy) return;
+      inBowl.push(c); tone([500 + inBowl.length * 150], 0.08);
+      bowl.classList.remove('swirl'); void bowl.offsetWidth; bowl.classList.add('swirl');
+      if (inBowl.length === 1) {
+        setPool(c.hex); sayEl.innerHTML = ''; sayEl.append(h('span', { class: 'dot', style: `background:${c.hex}` }), ` ${c.name} + ?`);
+        speak(`${c.name}. Now add another color!`);
+        return;
+      }
+      busy = true;
+      const [a, b] = inBowl, key = [a.name, b.name].sort().join('+');
+      const [name, hex] = a === b ? [a.name.toLowerCase(), a.hex] : MIXES[key];
+      setTimeout(() => setPool(hex), 450);
+      sayEl.innerHTML = '';
+      sayEl.append(h('span', { class: 'dot', style: `background:${a.hex}` }), ' + ', h('span', { class: 'dot', style: `background:${b.hex}` }), ' = ',
+        h('span', { class: 'dot', style: `background:${hex}` }), ` ${name[0].toUpperCase() + name.slice(1)}!`);
+      yay(); if (a !== b) cheer();
+      if (a !== b && !made.has(name)) { made.add(name); shelf.append(h('span', { style: `background:${hex}`, title: name })); }
+      const text = a === b ? `${a.name} and ${b.name} is still ${name}.` : `${a.name} and ${b.name.toLowerCase()} make ${name}!`;
+      speak(text, () => { timer = setTimeout(reset, 1200); });
+      timer = setTimeout(reset, 2500 + text.length * 130);   // in case the voice is cut off
+    };
+    const reset = () => { clearTimeout(timer); inBowl = []; busy = false; setPool('#f1ecff'); sayEl.textContent = 'Pick two colors!'; };
+    const paints = PAINTS.map(c => {
+      const el = h('div', { class: 'paint', role: 'button', 'aria-label': c.name, html: colorBlob(c, 100) });
+      dragOrTap(el, () => add(c), (x, y) => { if (inside(bowl, x, y, 30)) { add(c); return true; } return false; });
+      return el;
+    });
+    screen('colors',
+      h('h2', {}, 'Mix Colors'),
+      h('p', { class: 'sub' }, 'Drag two paints into the bowl, or tap them'),
+      h('div', { class: 'paints' }, paints),
+      h('div', { class: 'bowlwrap' }, bowl),
+      sayEl, shelf);
+    cleanup = () => clearTimeout(timer);
+    reset();
+    speak('Drag two colors into the bowl to make a new color!');
+  }
+
+  // ---------- Shape Builder ----------
+  // Fit the shapes into the dotted outline to build a picture. Drag a shape onto its matching spot.
+  // Tapping a shape says its name. Dropping it on the wrong spot shows the soft X; if a child seems stuck, a shape glows.
+  // Pictures are drawn on a 100 x 100 board: r = rectangle, c = circle, t = triangle.
+  const BUILDS = [
+    { name: 'tree', go: 'bounce', parts: [['c', 50, 36, 26, '#40c057'], ['r', 43, 60, 14, 32, '#a0522d']] },
+    { name: 'ice cream', go: 'bounce', parts: [['t', [[28, 50], [72, 50], [50, 94]], '#f59f00'], ['c', 50, 36, 22, '#f783ac']] },
+    { name: 'house', go: 'bounce', parts: [['r', 22, 48, 56, 44, '#ff922b'], ['t', [[14, 50], [86, 50], [50, 14]], '#e03131'], ['r', 43, 64, 14, 28, '#7048e8']] },
+    { name: 'car', go: 'go-side', parts: [['r', 30, 30, 40, 22, '#74c0fc'], ['r', 10, 50, 80, 24, '#e03131'], ['c', 30, 76, 11, '#495057'], ['c', 70, 76, 11, '#495057']] },
+    { name: 'rocket', go: 'go-up', parts: [['r', 38, 30, 24, 50, '#dee2e6'], ['t', [[38, 30], [62, 30], [50, 4]], '#e03131'],
+        ['t', [[38, 56], [38, 82], [22, 82]], '#4dabf7'], ['t', [[62, 56], [62, 82], [78, 82]], '#4dabf7'], ['c', 50, 47, 7, '#4dabf7']] }
+  ];
+  const partBox = p => p[0] === 'r' ? { x: p[1], y: p[2], w: p[3], h: p[4] }
+    : p[0] === 'c' ? { x: p[1] - p[3], y: p[2] - p[3], w: p[3] * 2, h: p[3] * 2 }
+    : (() => { const xs = p[1].map(q => q[0]), ys = p[1].map(q => q[1]); return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }; })();
+  const partSvg = (p, cls, fill) => p[0] === 'r' ? `<rect class="${cls}" x="${p[1]}" y="${p[2]}" width="${p[3]}" height="${p[4]}" rx="1.5" fill="${fill}"/>`
+    : p[0] === 'c' ? `<circle class="${cls}" cx="${p[1]}" cy="${p[2]}" r="${p[3]}" fill="${fill}"/>`
+    : `<polygon class="${cls}" points="${p[1].map(q => q.join(',')).join(' ')}" stroke-linejoin="round" fill="${fill}"/>`;
+  // Two parts fit the same spot if they have the same shape and size (like the two wheels of the car).
+  const partKey = p => { const b = partBox(p); return `${p[0]}:${Math.round(b.w)}x${Math.round(b.h)}:${p[0] === 't' ? p[1].map(q => [q[0] - b.x, q[1] - b.y].join(',')).join(' ') : ''}`; };
+  const partName = p => p[0] === 'c' ? 'Circle' : p[0] === 't' ? 'Triangle' : p[3] === p[4] ? 'Square' : 'Rectangle';
+  function shapeBuilder() {
+    startEasy('build');
+    const recent = [];
+    let timer;
+    const setT = t => { clearTimeout(timer); timer = t; };
+    function next() {
+      const lvl = levelOf('build');
+      const pic = nextTarget(BUILDS.slice(0, [2, 3, 4, 5, 5][lvl]).map((b, i) => ({ ...b, id: b.name })), recent);
+      const spots = pic.parts.map(p => ({ p, key: partKey(p), filled: false }));
+      const board = h('div', { html: `<svg class="board" viewBox="-4 -4 108 108">${spots.map((s, i) => partSvg(s.p, 'slot-shape s' + i, 'rgba(255,255,255,.55)')).join('')}</svg>` }).firstChild;
+      const tray = h('div', { class: 'tray' });
+      screen('shapes',
+        h('h2', {}, 'Shape Builder'),
+        h('p', { class: 'sub' }, `Build ${/^[aeiou]/.test(pic.name) ? 'an' : 'a'} ${pic.name}! Drag each shape to its spot`),
+        board, tray);
+      const scale = board.getBoundingClientRect().width / 108;
+      const pieces = shuffle(spots.map(s => s.p)).map(p => {
+        const b = partBox(p), pad = 3;
+        const el = h('div', { class: 'piece', html: `<svg viewBox="${b.x - pad} ${b.y - pad} ${b.w + pad * 2} ${b.h + pad * 2}" width="${(b.w + pad * 2) * scale}" height="${(b.h + pad * 2) * scale}" style="stroke:#3b2f63;stroke-width:1.6">${partSvg(p, '', p[p.length - 1])}</svg>` });
+        const piece = { p, key: partKey(p), el, placed: false };
+        dragOrTap(el, () => { speak(partName(p)); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }, (x, y) => drop(piece, x, y));
+        tray.append(el);
+        return piece;
+      });
+      const nudge = nudger(() => { const left = pieces.filter(q => !q.placed); return left.length ? left[0].el : null; }, 10000);
+      function drop(piece, x, y) {
+        // which empty spot is it over? prefer one it fits
+        const over = spots.filter(s => !s.filled && inside(board.querySelector('.s' + spots.indexOf(s)), x, y, 14));
+        const fit = over.find(s => s.key === piece.key);
+        if (fit) {
+          fit.filled = true; piece.placed = true;
+          const shapeEl = board.querySelector('.s' + spots.indexOf(fit));
+          shapeEl.style.fill = fit.p[fit.p.length - 1]; shapeEl.classList.add('filled');
+          piece.el.remove(); tone([700], 0.08); speak(partName(fit.p));
+          if (spots.every(s => s.filled)) {
+            nudge.stop(); yay(); cheer();
+            if (!nudge.helped) adjustSkill('build', true);
+            setTimeout(() => board.classList.add(pic.go), 600);
+            thenNext(done => speak(`You built ${/^[aeiou]/.test(pic.name) ? 'an' : 'a'} ${pic.name}!`, () => setTimeout(done, 1600)), 9000, setT, next);
+          } else nudge.step(10000);
+          return true;
+        }
+        if (over.length) { softX(board.querySelector('.s' + spots.indexOf(over[0]))); nudge.miss(); }
+        return false;
+      }
+      speak(`Let's build ${/^[aeiou]/.test(pic.name) ? 'an' : 'a'} ${pic.name}!`);
+    }
+    next();
+  }
+
+  // ---------- Dot Connect ----------
+  // Tap the dots 1, 2, 3... in order to draw a hidden picture, which then comes to life. Typing the next number works too.
+  // Pictures get more dots as the hidden level rises (4 dots at first, up to 9). Dots are on a 100 x 100 board.
+  const DOT_PICS = [
+    { name: 'diamond', emoji: '💎', color: '#66d9e8', go: 'grow', pts: [[50, 8], [88, 50], [50, 92], [12, 50]] },
+    { name: 'house', emoji: '🏠', color: '#ffa94d', go: 'grow', pts: [[22, 90], [22, 46], [50, 14], [78, 46], [78, 90]] },
+    { name: 'star', emoji: '⭐', color: '#ffd43b', go: 'grow', pts: [[50, 6], [76, 88], [6, 36], [94, 36], [24, 88]] },
+    { name: 'heart', emoji: '💖', color: '#f783ac', go: 'grow', pts: [[50, 28], [66, 12], [88, 20], [88, 44], [50, 88], [12, 44], [12, 20], [34, 12]] },
+    { name: 'fish', emoji: '🐟', color: '#74c0fc', go: 'walk', pts: [[8, 50], [34, 26], [62, 32], [78, 46], [94, 26], [94, 74], [78, 54], [62, 68], [34, 74]] }
+  ];
+  function aliveEl(emoji, kind) { const el = h('div', { class: 'alive ' + kind }, emoji); document.body.append(el); setTimeout(() => el.remove(), 3400); }
+  function dotConnect() {
+    startEasy('dots');
+    const recent = [];
+    let timer;
+    const setT = t => { clearTimeout(timer); timer = t; };
+    function next() {
+      const lvl = levelOf('dots');
+      const pic = nextTarget(DOT_PICS.slice(0, [2, 3, 4, 5, 5][lvl]).map(d => ({ ...d, id: d.name })), recent);
+      const pts = pic.pts;
+      let at = 0;   // how many dots are joined so far
+      const poly = pts.map(q => q.join(',')).join(' ');
+      // put each number just outside its dot, away from the middle of the picture
+      const label = ([x, y]) => { const dx = x - 50, dy = y - 50, d = Math.hypot(dx, dy) || 1; return [x + dx / d * 9, y + dy / d * 9 + 2.5]; };
+      const board = h('div', { html: `<svg class="dotboard" viewBox="-12 -12 124 124">
+        <polygon class="shape" points="${poly}" fill="${pic.color}"/>
+        <polyline class="line" points="${pts[0].join(',')}"/>
+        ${pts.map((q, i) => `<circle class="dot d${i}" cx="${q[0]}" cy="${q[1]}" r="4.5"/><text class="num" x="${label(q)[0]}" y="${label(q)[1]}" text-anchor="middle">${i + 1}</text>`).join('')}
+        ${pts.map((q, i) => `<circle class="hit" data-i="${i}" cx="${q[0]}" cy="${q[1]}" r="11"/>`).join('')}</svg>` }).firstChild;
+      const reveal = h('div', { class: 'dotreveal' });
+      screen('numbers', h('h2', {}, 'Dot Connect'), h('p', { class: 'sub' }, 'Tap the dots: 1, 2, 3…'), board, reveal);
+      const line = board.querySelector('.line');
+      const dotEl = i => board.querySelector('.d' + i);
+      const nudge = nudger(() => at < pts.length ? dotEl(at) : null, 8000);
+      const tap = (i, tapped) => {
+        if (at >= pts.length || i < at) return;
+        if (i !== at) { if (tapped) { softX(dotEl(i)); nudge.miss(); } return; }
+        dotEl(i).classList.add('on'); at++;
+        line.setAttribute('points', pts.slice(0, at).map(q => q.join(',')).join(' ') + (at === pts.length ? ' ' + pts[0].join(',') : ''));
+        speak(NUM_WORDS[at]); tone([440 + at * 70], 0.08);
+        if (at < pts.length) { nudge.step(8000); return; }
+        nudge.stop(); if (!nudge.helped) adjustSkill('dots', true);
+        board.classList.add('done'); yay(); cheer();
+        setTimeout(() => { reveal.innerHTML = ''; reveal.append(h('span', {}, pic.emoji)); aliveEl(pic.emoji, pic.go); }, 500);
+        thenNext(done => setTimeout(() => speak(`A ${pic.name}!`, () => setTimeout(done, 1500)), 700), 9000, setT, next);
+      };
+      board.querySelectorAll('.hit').forEach(c => c.addEventListener('pointerdown', e => { e.preventDefault(); tap(+c.dataset.i, true); }));
+      keyHandler = k => { if (/^[1-9]$/.test(k) && +k === at + 1) { tap(at, false); return true; } };
+      speak(`Tap the dots in order. Start with one!`);
+    }
+    next();
+  }
 
   // ---------- Parent corner: play-time limit ----------
   // The end time is stored as a clock time, so reloading the page doesn't reset it.
