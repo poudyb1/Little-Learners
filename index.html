@@ -244,8 +244,15 @@
   .dotreveal span { display: inline-block; animation: popin .5s; }
 
   /* Fishing (in every topic): fish swim by carrying the answers */
-  .sea { position: relative; height: clamp(320px, 56vh, 520px); border-radius: 28px; overflow: hidden; border: 4px solid #1971c2;
-         background: linear-gradient(180deg, #a5d8ff 0%, #4dabf7 40%, #1c7ed6 100%); touch-action: manipulation; }
+  .sea { position: relative; height: clamp(360px, 60vh, 560px); border-radius: 28px; overflow: hidden; border: 4px solid #1971c2; touch-action: manipulation;
+         background: linear-gradient(180deg, #e7f5ff 0, #d0ebff 70px, #a5d8ff 72px, #4dabf7 45%, #1c7ed6 100%); }
+  /* A kid on a little dock with a fishing rod. On a catch, the line hooks the fish and reels it up. */
+  .dock { position: absolute; left: 0; top: 52px; width: 118px; height: 16px; background: #a0522d; border-bottom: 4px solid #6b3410; border-radius: 0 6px 6px 0; }
+  .angler { position: absolute; left: 14px; top: 2px; font-size: 50px; line-height: 1; transition: transform .2s; }
+  .angler.happy { animation: cardpop .5s 2; }
+  .rodsvg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 2; }
+  .rodsvg .bob { animation: bobfloat 1.6s ease-in-out infinite; transform-box: fill-box; }
+  @keyframes bobfloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
   .sea::after { content: "🌿 🪸 🌿 🐚 🌿 🪸 🌿"; position: absolute; bottom: 0; left: 0; right: 0; text-align: center; font-size: 34px; letter-spacing: 18px; pointer-events: none; }
   .fish { position: absolute; left: 0; top: 0; display: flex; align-items: center; cursor: pointer; will-change: transform; }
   .fish .fe { display: inline-block; line-height: 1; }
@@ -257,7 +264,6 @@
   @keyframes shapeglow { 0%,100% { filter: none; } 50% { filter: drop-shadow(0 0 10px #ffd400) drop-shadow(0 0 4px #ffd400); } }
   .fish.glow .fl { animation: fishglow 1.2s ease-in-out infinite; }
   @keyframes fishglow { 0%,100% { box-shadow: 0 0 0 0 rgba(255,214,0,0); } 50% { box-shadow: 0 0 0 10px rgba(255,214,0,.9); background: #fff6c2; } }
-  .fish.caught { transition: transform .8s ease-in, opacity .8s; opacity: 0; }
 
   /* Parent corner */
   .modal { position: fixed; inset: 0; background: rgba(59,47,99,.55); display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
@@ -812,13 +818,43 @@
         sea);
       keyHandler = () => false;
       const gen = screenGen;
-      const W = sea.clientWidth, H = sea.clientHeight - 40;
-      const size = Math.round(Math.max(76, Math.min(130, H / items.length * 0.9)));
+      const W = sea.clientWidth, H = sea.clientHeight - 40, TOP = 76;   // TOP: the sky and dock above the water
+      const size = Math.round(Math.max(70, Math.min(120, (H - TOP) / items.length * 0.95)));
+      const tip = { x: Math.min(W * 0.45, 190), y: 8 }, water = 74;
+      const kid = h('div', { class: 'angler' }, '🧒');
+      const rod = h('div', { html: `<svg class="rodsvg"><path class="rod" d="M44 40 Q ${tip.x * 0.6} ${tip.y + 4} ${tip.x} ${tip.y}" stroke="#8d5524" stroke-width="5" stroke-linecap="round" fill="none"/>
+        <line class="fline" x1="${tip.x}" y1="${tip.y}" x2="${tip.x}" y2="${water}" stroke="#495057" stroke-width="1.8"/>
+        <g class="bob"><circle cx="${tip.x}" cy="${water + 2}" r="7" fill="#fff" stroke="#3b2f63" stroke-width="2"/><path d="M${tip.x - 7} ${water + 2} a7 7 0 0 1 14 0z" fill="#fa5252"/></g></svg>` }).firstChild;
+      sea.append(h('div', { class: 'dock' }), kid, rod);
+      const rodPath = rod.querySelector('.rod'), fline = rod.querySelector('.fline'), bob = rod.querySelector('.bob');
+      // Reel in a caught fish: the line drops onto it, then pulls it up out of the water to the rod.
+      const reel = f => {
+        const fw = f.el.offsetWidth, fh = f.el.offsetHeight, sx = f.x, sy = f.cy;
+        const ex = tip.x - fw / 2, ey = tip.y + 26, t0 = performance.now();
+        kid.classList.add('happy'); bob.style.display = 'none';
+        const anim = now => {
+          if (gen !== screenGen) return;
+          const t = now - t0, k = Math.max(0, Math.min(1, (t - 350) / 900)), e = 1 - Math.pow(1 - k, 3);
+          const x = sx + (ex - sx) * e, y = sy + (ey - sy) * e - Math.sin(k * Math.PI) * 30;
+          const rot = -20 * e + (t > 1250 ? Math.sin(t / 55) * 10 : 0);
+          f.el.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg)`;
+          const hx = x + fw / 2, hy = y + fh * 0.2, lk = Math.min(1, t / 350);
+          const bend = Math.sin(Math.min(1, t / 700) * Math.PI / 2) * (1 - e * 0.6) * 22;   // the rod bends while it pulls
+          const tx = tip.x, ty = tip.y + bend;
+          rodPath.setAttribute('d', `M44 40 Q ${tip.x * 0.6} ${tip.y + 4 + bend * 0.4} ${tx} ${ty}`);
+          fline.setAttribute('x1', tx); fline.setAttribute('y1', ty);
+          fline.setAttribute('x2', tx + (hx - tx) * lk); fline.setAttribute('y2', water + (hy - water) * lk);
+          if (t > 1900) f.el.style.opacity = Math.max(0, 1 - (t - 1900) / 500);
+          if (t < 2400) requestAnimationFrame(anim);
+        };
+        requestAnimationFrame(anim);
+      };
       const badge = Math.round(size * 0.56);
       let locked = false, missed = false, targetEl;
       const fish = items.map((o, i) => {
         const dir = Math.random() < 0.5 ? -1 : 1;
-        const f = { o, dir, x: Math.random() * (W - size), y: (H - size) * (i + 0.5) / items.length, ph: Math.random() * 6, v: speed * (0.8 + Math.random() * 0.4) };
+        const f = { o, dir, x: Math.random() * (W - size), y: TOP + (H - TOP - size) * (i + 0.5) / items.length, ph: Math.random() * 6, v: speed * (0.8 + Math.random() * 0.4) };
+        f.cy = f.y;
         if (t.fishBody) {
           // the fish is the shape: its body is drawn as the shape, facing the way it swims
           f.el = h('div', { class: 'fish', style: `width:${size * 1.3}px;height:${size}px` },
@@ -835,8 +871,8 @@
           e.preventDefault();
           if (locked) return;
           if (o.id === it.id) {
-            locked = true; nudge.stop(); f.caught = true;
-            f.el.classList.add('caught'); f.el.style.transform += ' translateY(-260px) rotate(-30deg) scale(1.3)';
+            locked = true; nudge.stop(); f.caught = true; f.el.classList.add('caught');
+            reel(f);
             if (!missed && !nudge.helped) adjustSkill(key, true);
             yay(); cheer();
             if (t.cheerPlay) thenNext(done => t.cheerPlay(it, done), 9000, setT, next);
@@ -855,7 +891,8 @@
           if (f.caught) continue;
           f.x += f.dir * f.v * dt; f.ph += dt;
           if (f.x > W) f.x = -size; if (f.x < -size) f.x = W;
-          f.el.style.transform = `translate(${f.x}px, ${f.y + Math.sin(f.ph * 2) * 8}px)`;
+          f.cy = f.y + Math.sin(f.ph * 2) * 8;
+          f.el.style.transform = `translate(${f.x}px, ${f.cy}px)`;
         }
         raf = requestAnimationFrame(step);
       };
