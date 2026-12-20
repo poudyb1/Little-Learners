@@ -124,15 +124,6 @@
   .spotcard .hint { font-size: 15px; opacity: .6; margin-top: 6px; font-family: system-ui, sans-serif; }
   @keyframes popin { from { transform: scale(.4) rotate(-8deg); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
-
-  /* Catch game: things float around, tap the right one */
-  .arena { position: relative; height: clamp(340px, 60vh, 600px); border-radius: 28px; border: 4px dashed rgba(59,47,99,.35);
-           background: rgba(255,255,255,.35); overflow: hidden; touch-action: manipulation; }
-  .bubble { position: absolute; border-radius: 50%; background: #fff; border: 4px solid var(--ink); box-shadow: 0 5px 0 var(--ink);
-            display: flex; align-items: center; justify-content: center; cursor: pointer; will-change: transform; }
-  .bubble .letter { font-weight: bold; line-height: 1; }
-  .bubble.gotit { background: #b8f2b0; border-color: #2e9d3a; transition: transform .4s, opacity .4s; opacity: 0; }
-
   /* Number pad and the gentle hint glow */
   .numpad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; max-width: 560px; margin: 18px auto 0; }
   .numpad button { font: inherit; font-size: clamp(34px, 9vw, 48px); font-weight: bold; height: clamp(64px, 16vw, 84px); border-radius: 18px;
@@ -252,15 +243,18 @@
   .dotreveal { text-align: center; font-size: clamp(90px, 24vw, 150px); line-height: 1; min-height: 1em; margin-top: 8px; }
   .dotreveal span { display: inline-block; animation: popin .5s; }
 
-  /* Letter Fishing */
+  /* Fishing (in every topic): fish swim by carrying the answers */
   .sea { position: relative; height: clamp(320px, 56vh, 520px); border-radius: 28px; overflow: hidden; border: 4px solid #1971c2;
          background: linear-gradient(180deg, #a5d8ff 0%, #4dabf7 40%, #1c7ed6 100%); touch-action: manipulation; }
   .sea::after { content: "🌿 🪸 🌿 🐚 🌿 🪸 🌿"; position: absolute; bottom: 0; left: 0; right: 0; text-align: center; font-size: 34px; letter-spacing: 18px; pointer-events: none; }
   .fish { position: absolute; left: 0; top: 0; display: flex; align-items: center; cursor: pointer; will-change: transform; }
   .fish .fe { display: inline-block; line-height: 1; }
   .fish .fl { position: absolute; left: 50%; top: 50%; translate: -50% -50%; background: #fff; border: 3px solid var(--ink); border-radius: 50%;
-              font-weight: bold; color: var(--ink); text-align: center; }
+              font-weight: bold; color: var(--ink); display: flex; align-items: center; justify-content: center; line-height: 1; }
+  .fish .fl .emoji, .fish .fl .letter { line-height: 1; }
   .fish.glow { animation: none; }
+  .fish.glow .fe svg { animation: shapeglow 1.2s ease-in-out infinite; }
+  @keyframes shapeglow { 0%,100% { filter: none; } 50% { filter: drop-shadow(0 0 10px #ffd400) drop-shadow(0 0 4px #ffd400); } }
   .fish.glow .fl { animation: fishglow 1.2s ease-in-out infinite; }
   @keyframes fishglow { 0%,100% { box-shadow: 0 0 0 0 rgba(255,214,0,0); } 50% { box-shadow: 0 0 0 10px rgba(255,214,0,.9); background: #fff6c2; } }
   .fish.caught { transition: transform .8s ease-in, opacity .8s; opacity: 0; }
@@ -600,7 +594,7 @@
   const CHOICES = [2, 3, 4, 4, 6];
   const KEY_OF = { abc: o => o.letter };
   // In a game, pressing the right key is the same as tapping the right answer. Any other key just pops up for fun.
-  const answerKey = (key, it, el) => { keyHandler = k => { if (KEY_OF[key] && KEY_OF[key](it) === k) { el().dispatchEvent(new Event(el().classList.contains('bubble') ? 'pointerdown' : 'click')); return true; } }; };
+  const answerKey = (key, it, el) => { keyHandler = k => { if (KEY_OF[key] && KEY_OF[key](it) === k) { el().dispatchEvent(new Event('click')); return true; } }; };
   const TOPICS = {
     abc: {
       title: 'Learn ABCs', desc: 'Letters A to Z', pics: ['🅰️','🐝','🍎'], color: '#ff6b6b', items: LETTERS,
@@ -651,6 +645,11 @@
       ask: it => ({ q: 'Find the', show: it.name, showText: true, say: `Find the ${it.name.toLowerCase()}`, card: o => [h('div', { html: shapeSvg(o, 96) })] }),
       after: it => `That's a ${it.name.toLowerCase()}`,
       bubble: o => h('div', { html: shapeSvg(o, 70) }),
+      // In Fishing, the fish's body is the shape itself, with a small dark tail and an eye.
+      fishBody: (o, size) => `<svg viewBox="0 0 130 100" width="${size * 1.3}" height="${size}" style="overflow:visible">
+        <polygon points="14,38 56,50 14,62" fill="#3b2f63"/>
+        <g transform="translate(26,0)" style="fill:${o.color};stroke:#3b2f63;stroke-width:4">${SHAPE_SVG[o.name]}</g>
+        <circle cx="91" cy="52" r="6" fill="#fff" stroke="#3b2f63" stroke-width="2"/><circle cx="93" cy="52" r="2.6" fill="#3b2f63"/></svg>`,
       catchAsk: it => ({ q: `Catch the ${it.name.toLowerCase()}`, say: `Catch the ${it.name.toLowerCase()}!` })
     },
     colors: {
@@ -684,8 +683,7 @@
   const EXTRA_GAMES = [
     { title: 'Mix Colors', desc: 'Make new colors', pics: ['🎨','🖌️','🌈'], color: '#e64980', open: () => mixColors() },
     { title: 'Shape Builder', desc: 'Build with shapes', pics: ['🏠','🚀','🔺'], color: '#7950f2', open: () => shapeBuilder() },
-    { title: 'Dot Connect', desc: 'Tap 1, 2, 3 to draw', pics: ['1️⃣','✏️','⭐'], color: '#1c7ed6', open: () => dotConnect() },
-    { title: 'Letter Fishing', desc: 'Catch the letter fish', pics: ['🎣','🐟','🔤'], color: '#0ca678', open: () => letterFishing() }
+    { title: 'Dot Connect', desc: 'Tap 1, 2, 3 to draw', pics: ['1️⃣','✏️','⭐'], color: '#1c7ed6', open: () => dotConnect() }
   ];
   function home() {
     screen('home',
@@ -704,7 +702,7 @@
     );
   }
 
-  // One tap from home: cards to tap and hear, with big Quiz and Catch buttons on top.
+  // One tap from home: cards to tap and hear, with big Quiz and Fishing buttons on top.
   let currentTopic = null;
   function topic(key) {
     const t = TOPICS[key];
@@ -714,7 +712,7 @@
       h('p', { class: 'sub' }, t.hint),
       h('div', { class: 'playbar' },
         h('button', { class: 'playbtn', style: `background:${t.color}`, onclick: () => t.quiz ? t.quiz() : quiz(key) }, '🎮 Quiz'),
-        h('button', { class: 'playbtn', style: 'background:#ff6b9a', onclick: () => catchGame(key) }, '🎯 Catch')),
+        h('button', { class: 'playbtn', style: 'background:#ff6b9a', onclick: () => catchGame(key) }, '🎣 Fishing')),
       h('div', { class: t.bigCards ? 'grid big' : 'grid' }, t.items.map(it => {
         const c = h('div', { class: 'card', role: 'button', onclick: () => tapCard(it, c) }, t.learnCard(it));
         cards[it.id] = c;
@@ -789,69 +787,75 @@
     next();
   }
 
-  // Catch: the answers float around the screen and the child taps the right one.
-  // Hidden level sets how many float, how fast and how big they are.
+  // Fishing: fish swim by, each carrying a letter, number, shape, animal or color in a bubble.
+  // The child taps the fish with the one they hear ("Catch the B!"). Tapping is how you catch; keys do nothing here.
+  // The hidden level sets how many fish swim and how fast.
+  const FISH = ['🐟', '🐠', '🐡', '🐟', '🐠'];
   function catchGame(key) {
     startEasy(key);
     const t = TOPICS[key];
     const recent = [];
-    let round = 0, timer, raf;
+    let timer, raf;
     const setT = t => { clearTimeout(timer); timer = t; };
-    cleanup = () => { clearTimeout(timer); cancelAnimationFrame(raf); };
-    keyHandler = () => false;   // in Catch, keys only pop up for fun: tapping is how you catch
-
     function next() {
       cancelAnimationFrame(raf);
       const lvl = levelOf(key);
       const pool = t.pool(lvl);
       const it = nextTarget(pool, recent);
       const a = t.catchAsk(it);
-      const count = [2, 3, 4, 5, 6][lvl];
-      const speed = [40, 60, 85, 110, 140][lvl];
+      const count = [3, 3, 4, 5, 6][lvl], speed = [40, 55, 70, 90, 110][lvl];
       const items = shuffle([it, ...pickOthers(it, pool, t.items, count - 1, t.optionFilter ? t.optionFilter(it) : undefined)]);
-      let missed = false, locked = false, targetEl;
       const ask = () => a.play ? a.play() : speak(a.say);
-
-      const arena = h('div', { class: 'arena' });
+      const sea = h('div', { class: 'sea' });
       screen(key,
         h('div', { class: 'prompt' }, h('div', { class: 'q' }, a.q), h('div', { style: 'margin-top:8px' }, h('button', { class: 'say', onclick: ask }, '🔈 Say it again'))),
-        arena
-      );
-      const nudge = nudger(() => targetEl, 12000);
-      const W = arena.clientWidth, H = arena.clientHeight;
-      const size = Math.round(Math.min(W, H) * [0.34, 0.3, 0.26, 0.23, 0.2][lvl]);
-      const bubbles = items.map((o, i) => {
-        const el = h('div', { class: 'bubble', style: `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.55)}px` }, t.bubble(o));
-        el.querySelectorAll('svg').forEach(svg => { svg.setAttribute('width', size * 0.62); svg.setAttribute('height', size * 0.62); });
-        const ang = Math.random() * Math.PI * 2;
-        // spread starting spots across the arena so they don't overlap
-        const b = { o, el, x: (W - size) * ((i + 0.5) / items.length), y: Math.random() * (H - size), vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed };
-        if (o.id === it.id) targetEl = el;
-        el.addEventListener('pointerdown', e => {
+        sea);
+      keyHandler = () => false;
+      const gen = screenGen;
+      const W = sea.clientWidth, H = sea.clientHeight - 40;
+      const size = Math.round(Math.max(76, Math.min(130, H / items.length * 0.9)));
+      const badge = Math.round(size * 0.56);
+      let locked = false, missed = false, targetEl;
+      const fish = items.map((o, i) => {
+        const dir = Math.random() < 0.5 ? -1 : 1;
+        const f = { o, dir, x: Math.random() * (W - size), y: (H - size) * (i + 0.5) / items.length, ph: Math.random() * 6, v: speed * (0.8 + Math.random() * 0.4) };
+        if (t.fishBody) {
+          // the fish is the shape: its body is drawn as the shape, facing the way it swims
+          f.el = h('div', { class: 'fish', style: `width:${size * 1.3}px;height:${size}px` },
+            h('span', { class: 'fe', style: `transform:scaleX(${dir})`, html: t.fishBody(o, size) }));
+        } else {
+          const inner = t.bubble(o);
+          inner.querySelectorAll('svg').forEach(svg => { svg.setAttribute('width', badge * 0.78); svg.setAttribute('height', badge * 0.78); });
+          f.el = h('div', { class: 'fish', style: `width:${size}px;height:${size}px` },
+            h('span', { class: 'fe', style: `font-size:${size}px;transform:scaleX(${-dir})` }, pick(FISH)),
+            h('span', { class: 'fl', style: `width:${badge}px;height:${badge}px;font-size:${Math.round(badge * 0.6)}px` }, inner));
+        }
+        if (o.id === it.id) targetEl = f.el;
+        f.el.addEventListener('pointerdown', e => {
           e.preventDefault();
           if (locked) return;
           if (o.id === it.id) {
-            locked = true; nudge.stop(); el.classList.add('gotit'); el.style.transform += ' scale(1.6)'; yay();
+            locked = true; nudge.stop(); f.caught = true;
+            f.el.classList.add('caught'); f.el.style.transform += ' translateY(-260px) rotate(-30deg) scale(1.3)';
             if (!missed && !nudge.helped) adjustSkill(key, true);
-            cheer(); round++;
+            yay(); cheer();
             if (t.cheerPlay) thenNext(done => t.cheerPlay(it, done), 9000, setT, next);
             else sayThenNext(t.after(it), setT, next);
-          } else {
-            if (!missed) adjustSkill(key, false);
-            missed = true; softX(el); nudge.miss();
-          }
+          } else { if (!missed) adjustSkill(key, false); missed = true; softX(f.el); nudge.miss(); }
         });
-        arena.append(el);
-        return b;
+        sea.append(f.el);
+        return f;
       });
+      const nudge = nudger(() => targetEl, 10000);
       let last = performance.now();
       const step = now => {
+        if (gen !== screenGen) return;
         const dt = Math.min(0.05, (now - last) / 1000); last = now;
-        if (!locked) for (const b of bubbles) {
-          b.x += b.vx * dt; b.y += b.vy * dt;
-          if (b.x < 0) { b.x = 0; b.vx = Math.abs(b.vx); } if (b.x > W - size) { b.x = W - size; b.vx = -Math.abs(b.vx); }
-          if (b.y < 0) { b.y = 0; b.vy = Math.abs(b.vy); } if (b.y > H - size) { b.y = H - size; b.vy = -Math.abs(b.vy); }
-          b.el.style.transform = `translate(${b.x}px, ${b.y}px)`;
+        for (const f of fish) {
+          if (f.caught) continue;
+          f.x += f.dir * f.v * dt; f.ph += dt;
+          if (f.x > W) f.x = -size; if (f.x < -size) f.x = W;
+          f.el.style.transform = `translate(${f.x}px, ${f.y + Math.sin(f.ph * 2) * 8}px)`;
         }
         raf = requestAnimationFrame(step);
       };
@@ -1275,72 +1279,6 @@
       board.querySelectorAll('.hit').forEach(c => c.addEventListener('pointerdown', e => { e.preventDefault(); tap(+c.dataset.i, true); }));
       keyHandler = k => { if (/^[1-9]$/.test(k) && +k === at + 1) { tap(at, false); return true; } };
       speak(`Tap the dots in order. Start with one!`);
-    }
-    next();
-  }
-
-  // ---------- Letter Fishing ----------
-  // Fish swim by with letters on them. Catch the fish with the letter you hear ("Catch the B!").
-  // Tapping is how you catch; keys do nothing here. More fish, swimming faster, as the hidden level rises.
-  const FISH = ['🐟', '🐠', '🐡', '🐟', '🐠'];
-  function letterFishing() {
-    startEasy('fishing');
-    const recent = [];
-    let timer, raf;
-    const setT = t => { clearTimeout(timer); timer = t; };
-    function next() {
-      cancelAnimationFrame(raf);
-      const lvl = levelOf('fishing');
-      const it = nextTarget(LETTERS, recent);
-      const count = [3, 4, 5, 6, 7][lvl], speed = [40, 55, 70, 90, 110][lvl];
-      const letters = shuffle([it.letter, ...shuffle(LETTERS.map(l => l.letter).filter(l => l !== it.letter)).slice(0, count - 1)]);
-      const sea = h('div', { class: 'sea' });
-      const ask = () => speak(`Catch the ${ln(it.letter)}!`);
-      screen('animals',
-        h('div', { class: 'prompt' }, h('div', { class: 'q' }, 'Catch the letter'), h('div', { class: 'show' }, it.letter),
-          h('button', { class: 'say', onclick: ask }, '🔈 Say it again')),
-        sea);
-      keyHandler = () => false;
-      const gen = screenGen;
-      const W = sea.clientWidth, H = sea.clientHeight - 40;
-      const size = Math.round(Math.max(64, Math.min(110, H / count * 0.85)));
-      let locked = false, missed = false, targetEl;
-      const fish = letters.map((l, i) => {
-        const dir = Math.random() < 0.5 ? -1 : 1;
-        const f = { l, dir, x: Math.random() * (W - size), y: (H - size) * (i + 0.5) / count, ph: Math.random() * 6, v: speed * (0.8 + Math.random() * 0.4) };
-        f.el = h('div', { class: 'fish', style: `width:${size}px;height:${size}px` },
-          h('span', { class: 'fe', style: `font-size:${size}px;transform:scaleX(${-dir})` }, pick(FISH)),
-          h('span', { class: 'fl', style: `width:${Math.round(size * 0.46)}px;height:${Math.round(size * 0.46)}px;line-height:${Math.round(size * 0.46) - 6}px;font-size:${Math.round(size * 0.3)}px` }, l));
-        if (l === it.letter) targetEl = f.el;
-        f.el.addEventListener('pointerdown', e => {
-          e.preventDefault();
-          if (locked) return;
-          if (l === it.letter) {
-            locked = true; nudge.stop(); f.caught = true;
-            f.el.classList.add('caught'); f.el.style.transform += ' translateY(-260px) rotate(-30deg) scale(1.3)';
-            if (!missed && !nudge.helped) adjustSkill('fishing', true);
-            yay(); cheer();
-            sayThenNext(`${ln(it.letter)}, as in ${it.word}`, setT, next);
-          } else { if (!missed) adjustSkill('fishing', false); missed = true; softX(f.el); nudge.miss(); }
-        });
-        sea.append(f.el);
-        return f;
-      });
-      const nudge = nudger(() => targetEl, 10000);
-      let last = performance.now();
-      const step = now => {
-        if (gen !== screenGen) return;
-        const dt = Math.min(0.05, (now - last) / 1000); last = now;
-        for (const f of fish) {
-          if (f.caught) continue;
-          f.x += f.dir * f.v * dt; f.ph += dt;
-          if (f.x > W) f.x = -size; if (f.x < -size) f.x = W;
-          f.el.style.transform = `translate(${f.x}px, ${f.y + Math.sin(f.ph * 2) * 8}px)`;
-        }
-        raf = requestAnimationFrame(step);
-      };
-      raf = requestAnimationFrame(step);
-      ask();
     }
     next();
   }
