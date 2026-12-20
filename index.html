@@ -347,7 +347,8 @@
     ['Cow','🐄','moo'],['Dog','🐕','woof woof'],['Cat','🐈','meow'],['Pig','🐖','oink oink'],['Sheep','🐑','baa'],
     ['Horse','🐎','neigh'],['Donkey','🫏','hee-haw'],['Goat','🐐','maa'],['Duck','🦆','quack quack'],['Rooster','🐓','cock-a-doodle-doo'],
     ['Chick','🐥','cheep cheep'],['Frog','🐸','ribbit'],['Owl','🦉','hoo hoo'],['Bird','🐦','tweet tweet'],['Parrot','🦜','squawk'],
-    ['Bee','🐝','buzz'],['Snake','🐍','hiss']
+    ['Bee','🐝','buzz'],['Snake','🐍','hiss'],
+    ['Elephant','🐘','toot'],['Monkey','🐒','ooh ooh aah aah'],['Whale','🐋','ooooo'],['Seal','🦭','ow ow'],['Penguin','🐧','squawk']
   ].map(([n, e, s]) => ({ id: n, name: n, emoji: e, sound: s }));
 
   const SHAPE_SVG = {
@@ -452,10 +453,14 @@
   const animalAudio = {};
   let playingAnimal = null;
   function stopAnimal() { if (playingAnimal) { playingAnimal.pause(); playingAnimal = null; } }
+  function loadAnimal(it) {
+    if (!animalAudio[it.id]) { const a = animalAudio[it.id] = new Audio(`sounds/${it.id.toLowerCase()}.mp3?v=${SOUND_VERSION}`); a.preload = 'auto'; }
+    return animalAudio[it.id];
+  }
   function playAnimal(it, then) {
     if (!soundOn) { if (then) then(); return; }
     stopAnimal();
-    const a = animalAudio[it.id] || (animalAudio[it.id] = new Audio(`sounds/${it.id.toLowerCase()}.mp3?v=${SOUND_VERSION}`));
+    const a = loadAnimal(it);
     a.currentTime = 0; playingAnimal = a;
     a.onended = () => { if (playingAnimal === a && then) then(); };
     a.play().catch(() => speak(it.sound, then));
@@ -552,7 +557,7 @@
       h('div', { class: 'as' }, `${it.name} lives ${H.say}`)));
     document.body.append(z);
     const close = () => { if (zoomEl !== z) return; zoomEl = null; z.classList.add('out'); setTimeout(() => z.remove(), 260); };
-    speak(`The ${name} lives ${H.say}!`, () => playAnimal(it, () => setTimeout(close, 300)));
+    playAnimal(it, () => speak(`The ${name} lives ${H.say}!`, () => setTimeout(close, 400)));   // sound first, straight away
     setTimeout(close, 9000);   // in case the voice gets cut off
     return true;
   }
@@ -680,7 +685,7 @@
       hint: 'Tap an animal to hear it and see where it lives',
       learnCard: it => [h('div', { class: 'emoji' }, it.emoji), h('div', { class: 'lbl' }, it.name)],
 
-      pool: lvl => ANIMALS.slice(0, [8, 11, 17, 17, 17][lvl]),
+      pool: lvl => ANIMALS.slice(0, [8, 12, ANIMALS.length, ANIMALS.length, ANIMALS.length][lvl]),
       ask: it => pick([
         { q: 'Who makes this sound?', show: '🔊', again: '🔈 Hear it again', play: () => speak('Who makes this sound?', () => playAnimal(it)), card: o => [h('div', { class: 'emoji' }, o.emoji), h('div', { class: 'lbl' }, o.name)] },
         { q: 'Find the', show: it.name, showText: true, say: `Find the ${it.name.toLowerCase()}`, card: o => [h('div', { class: 'emoji' }, o.emoji)] },
@@ -775,6 +780,7 @@
       }))
     );
     currentTopic = key;
+    if (key === 'animals') ANIMALS.forEach(loadAnimal);   // fetch the sounds now so a tap plays at once
     // Tapping a card says it and gives it a bounce. On ABC the letter also grows big while it is said, then goes away by itself.
     function tapCard(it, c) {
       if (key === 'abc') { if (!zoomLetter(it)) return; }
@@ -987,7 +993,8 @@
       screen('numbers',
         h('div', { class: 'prompt' }, ...prompt, h('div', { style: 'margin-top:10px' }, h('button', { class: 'say', onclick: () => speak(say) }, '🔈 Say it again'))),
         pad);
-      const nudge = nudger(() => keys[it.n], 9000);
+      // Counting takes time: wait about 2 s more for each thing to count before the answer glows (9 things = 27 s).
+      const nudge = nudger(() => keys[it.n], counting ? 9000 + it.n * 2000 : 9000);
       keyHandler = k => { if (/^[0-9]$/.test(k)) { answer(+k); return true; } };
       speak(say);
     }
@@ -1384,28 +1391,37 @@
 
   // ---------- Animal Homes ----------
   // One big animal makes its sound. Drag it (or tap a home) to where it lives: 2 homes to choose from at first, 3 later.
-  // Tapping the animal plays its sound again. Every animal comes up once before any repeat. Keys do nothing here.
+  // Tapping the animal plays its sound again, and if a kid seems stuck the question and sound come again every 9 s.
+  // Each round picks a home first, then an animal from it, so every home is the answer about as often (the farm isn't
+  // right most of the time). Every home comes up once before any repeat, and so does every animal in it. Keys do nothing here.
   const HOMES = {
     farm:   { label: 'Farm',    pic: '🚜', bg: 'linear-gradient(#bfe8ff 0 45%, #b2f2bb 45%)', say: 'on the farm' },
     house:  { label: 'House',   pic: '🏠', bg: 'linear-gradient(#fff3bf, #ffd8a8)', say: 'in a house' },
     pond:   { label: 'Pond',    pic: '🪷', bg: 'linear-gradient(#d0ebff, #74c0fc)', say: 'in the pond' },
     tree:   { label: 'Tree',    pic: '🌳', bg: 'linear-gradient(#e3fafc, #c0eb75)', say: 'in a tree' },
     jungle: { label: 'Jungle',  pic: '🌴', bg: 'linear-gradient(#d3f9d8, #69db7c)', say: 'in the jungle' },
-    hive:   { label: 'Beehive', pic: '🍯', bg: 'linear-gradient(#fff9db, #ffe066)', say: 'in a beehive' }
+    hive:   { label: 'Beehive', pic: '🍯', bg: 'linear-gradient(#fff9db, #ffe066)', say: 'in a beehive' },
+    ocean:  { label: 'Ocean',   pic: '🌊', bg: 'linear-gradient(#a5d8ff, #4dabf7)', say: 'in the ocean' },
+    ice:    { label: 'Ice',     pic: '🧊', bg: 'linear-gradient(#f8f9fa, #c5f6fa)', say: 'on the ice' }
   };
   // home: where it lives. not: homes left out as wrong answers, because the animal could live there too.
   const ANIMAL_HOME = {
     Cow: ['farm'], Pig: ['farm'], Sheep: ['farm'], Horse: ['farm'], Donkey: ['farm'], Goat: ['farm'], Rooster: ['farm'], Chick: ['farm'],
     Dog: ['house', 'farm'], Cat: ['house', 'farm'], Duck: ['pond', 'farm'], Frog: ['pond', 'jungle'],
-    Owl: ['tree', 'jungle'], Bird: ['tree', 'jungle', 'house'], Parrot: ['jungle', 'tree', 'house'], Snake: ['jungle', 'tree'], Bee: ['hive', 'tree']
+    Owl: ['tree', 'jungle'], Bird: ['tree', 'jungle', 'house'], Parrot: ['jungle', 'tree', 'house'], Snake: ['jungle', 'tree'], Bee: ['hive', 'tree'],
+    Elephant: ['jungle'], Monkey: ['jungle', 'tree'], Whale: ['ocean', 'ice'], Seal: ['ocean', 'ice'], Penguin: ['ice', 'ocean']
   };
   function animalHomes() {
     startEasy('homes');
-    const nextAnimal = bagOf(ANIMALS);
-    let timer;
+    const homeKeys = Object.keys(HOMES).filter(k => ANIMALS.some(a => ANIMAL_HOME[a.name][0] === k));
+    const nextHome = bagOf(homeKeys);
+    const animalBags = {};
+    homeKeys.forEach(k => { animalBags[k] = bagOf(ANIMALS.filter(a => ANIMAL_HOME[a.name][0] === k)); });
+    let timer, again;
     const setT = t => { clearTimeout(timer); timer = t; };
     function next() {
-      const it = nextAnimal();
+      clearInterval(again);
+      const it = animalBags[nextHome()]();
       const [home, ...not] = ANIMAL_HOME[it.name];
       const n = levelOf('homes') < 2 ? 2 : 3;
       const wrong = shuffle(Object.keys(HOMES).filter(k => k !== home && !not.includes(k))).slice(0, n - 1);
@@ -1422,8 +1438,11 @@
         return homeEls[k] = el;
       }));
       screen('animals', h('h2', {}, 'Animal Homes'), animal, h('p', { class: 'homeq' }, `Where does the ${name} live?`), homes);
-      cleanup = () => clearTimeout(timer);
+      cleanup = () => { clearTimeout(timer); clearInterval(again); };
       const nudge = nudger(() => homeEls[home], 9000);
+      const ask = () => speak(`Where does the ${name} live?`, () => playAnimal(it));
+      const gen = screenGen;
+      again = setInterval(() => { if (gen !== screenGen || done) { clearInterval(again); return; } ask(); }, 9000);   // stuck: ask again
       dragOrTap(animal, () => { if (!done) playAnimal(it); }, (x, y) => {
         const k = keys.find(k => inside(homeEls[k], x, y, 10));
         if (!k) return false;
@@ -1435,7 +1454,7 @@
           softX(homeEls[k]); missed = true; nudge.miss(); adjustSkill('homes', false);
           return false;
         }
-        done = true; nudge.stop(); hush();
+        done = true; nudge.stop(); hush(); clearInterval(again);
         if (!missed && !nudge.helped) adjustSkill('homes', true);
         // the animal hops into its home
         let from = animal.getBoundingClientRect(); const to = homeEls[k].getBoundingClientRect();
@@ -1450,10 +1469,11 @@
           homeEls[k].append(h('span', { class: 'guest' }, it.emoji)); homeEls[k].classList.add('happy');
           yay(); cheer();
         }, 720);
-        thenNext(fin => setTimeout(() => speak(`The ${name} lives ${HOMES[home].say}!`, () => playAnimal(it, fin)), 900), 12000, setT, next);
+        // say where it lives, then straight on to the next animal (its sound is played at the start of each round, not here)
+        thenNext(fin => setTimeout(() => speak(`The ${name} lives ${HOMES[home].say}!`, fin), 750), 7000, setT, next);
         return true;
       }
-      speak(`Where does the ${name} live?`, () => playAnimal(it));
+      ask();
     }
     next();
   }
