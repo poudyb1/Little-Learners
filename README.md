@@ -8,7 +8,7 @@ A free browser game for young kids to learn ABCs, numbers 0 to 9, animals and th
 - Works on phones, tablets and computers. Turn the sound on.
 - One file, `index.html`, plus animal sounds in `sounds/`. No installs or build step.
 - Spelling has Build-a-Word (tap letter bubbles; letters that can't make a word pop away), Read It and Quiz, with 80 three-letter picture words.
-- More games: Mix Colors (drag two paints into a bowl), Shape Builder (fit shapes into an outline to build a house, rocket and more) and Dot Connect (tap 1, 2, 3 to draw one of 13 pictures; every picture comes up once before any repeats).
+- More games: Mix Colors (drag two of five paints into a bowl: red, yellow, blue, white and black, for 10 named mixes), Shape Builder (fit shapes into an outline to build a house, rocket and more) and Dot Connect (tap 1, 2, 3 to draw one of 13 pictures; every picture comes up once before any repeats).
 - Difficulty adjusts quietly as kids play; no scores are shown.
 
 ## Sound credits
