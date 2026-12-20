@@ -4,7 +4,7 @@ A free browser game for young kids to learn ABCs, numbers 0 to 9, animals and th
 
 **Play it:** https://poudyb1.github.io/Little-Learners/
 
-- Each topic has cards to tap and hear, plus a Quiz and a Fishing game (fish swim by with letters, numbers, shapes or colors; catch the one you hear). Animals has Animal Homes instead: a big animal makes its sound and the kid drags or taps it to its home (farm, house, pond, tree, jungle or beehive). Tapping an animal card shows it at its home. Right answers get confetti; there are no scores or stars.
+- Each topic has cards to tap and hear, plus a Quiz and a Fishing game (fish swim by with letters, numbers, shapes or colors; catch the one you hear). Animals has Animal Homes instead: a big animal makes its sound and the kid drags or taps it to its home (farm, house, pond, tree, jungle, ocean, ice or beehive). Each round picks the home first, so every home is the answer about equally often. Tapping an animal card shows it at its home. Right answers get confetti; there are no scores or stars.
 - Works on phones, tablets and computers. Turn the sound on.
 - One file, `index.html`, plus animal sounds in `sounds/`. No installs or build step.
 - Spelling has Build-a-Word (tap letter bubbles; letters that can't make a word pop away), Read It and Quiz, with 80 three-letter picture words.
@@ -35,3 +35,13 @@ Animal sounds in `sounds/` are trimmed clips from [BigSoundBank](https://bigsoun
 | Bee | #0101 Solitary Bees or Flies |
 
 The snake hiss (`sounds/snake.mp3`) was made for this game from filtered noise.
+
+These clips are trimmed from Wikimedia Commons recordings:
+
+| Animal | Recording | Licence |
+|---|---|---|
+| Elephant | [Elephant voice - trumpeting](https://commons.wikimedia.org/wiki/File:Elephant_voice_-_trumpeting.ogg) by தகவலுழவன் | CC0 |
+| Whale | [Humpbackwhale2](https://commons.wikimedia.org/wiki/File:Humpbackwhale2.ogg) by Spyrogumas | CC0 |
+| Seal | [Arctocephalus forsteri - sound](https://commons.wikimedia.org/wiki/File:Arctocephalus_forsteri_-_sound.ogg), New Zealand Department of Conservation | CC BY 4.0 |
+| Penguin | [Little Penguin (Eudyptula minor)](https://commons.wikimedia.org/wiki/File:Little_Penguin_(Eudyptula_minor).ogg) by Benchill | CC BY 3.0 |
+| Monkey | [Dusky leaf monkey call, Kaeng Krachan](https://commons.wikimedia.org/wiki/File:Dusky-leaf-monkey-call-kaeng-krachan.ogg) by Rushenb | CC BY-SA 4.0 (the trimmed `sounds/monkey.mp3` is shared under the same licence) |
