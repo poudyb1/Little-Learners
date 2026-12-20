@@ -4,11 +4,11 @@ A free browser game for young kids to learn ABCs, numbers 0 to 9, animals and th
 
 **Play it:** https://poudyb1.github.io/Little-Learners/
 
-- Each topic has cards to tap and hear, plus a Quiz and a Fishing game (fish swim by with letters, numbers, shapes, animals or colors; catch the one you hear). Right answers get confetti; there are no scores or stars.
+- Each topic has cards to tap and hear, plus a Quiz and a Fishing game (fish swim by with letters, numbers, shapes or colors; catch the one you hear). Animals has Animal Homes instead: a big animal makes its sound and the kid drags or taps it to its home (farm, house, pond, tree, jungle or beehive). Tapping an animal card shows it at its home. Right answers get confetti; there are no scores or stars.
 - Works on phones, tablets and computers. Turn the sound on.
 - One file, `index.html`, plus animal sounds in `sounds/`. No installs or build step.
 - Spelling has Build-a-Word (tap letter bubbles; letters that can't make a word pop away), Read It and Quiz, with 80 three-letter picture words.
-- More games: Mix Colors (drag two paints into a bowl), Shape Builder (fit shapes into an outline to build a house, rocket and more) and Dot Connect (tap 1, 2, 3 to draw a picture).
+- More games: Mix Colors (drag two paints into a bowl), Shape Builder (fit shapes into an outline to build a house, rocket and more) and Dot Connect (tap 1, 2, 3 to draw one of 13 pictures; every picture comes up once before any repeats).
 - Difficulty adjusts quietly as kids play; no scores are shown.
 
 ## Sound credits
