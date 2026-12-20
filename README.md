@@ -4,10 +4,11 @@ A free browser game for young kids to learn ABCs, numbers 0 to 9, animals and th
 
 **Play it:** https://poudyb1.github.io/Little-Learners/
 
-- Each topic has a **Learn** mode (tap a card to hear it) and a **Play** mode (questions read out loud, stars for right answers).
+- Each topic has cards to tap and hear, plus Quiz and Catch games. Right answers get confetti; there are no scores or stars.
 - Works on phones, tablets and computers. Turn the sound on.
 - One file, `index.html`, plus animal sounds in `sounds/`. No installs or build step.
-- Spelling has Free Play, Spell It, Read It and Quiz, with 80 three-letter picture words plus longer words for kids who are ready.
+- Spelling has Build-a-Word (tap letter bubbles; letters that can't make a word pop away), Read It and Quiz, with 80 three-letter picture words.
+- More games: Mix Colors (drag two paints into a bowl), Shape Builder (fit shapes into an outline to build a house, rocket and more), Dot Connect (tap 1, 2, 3 to draw a picture) and Letter Fishing (catch the fish with the letter you hear).
 - Difficulty adjusts quietly as kids play; no scores are shown.
 
 ## Sound credits
