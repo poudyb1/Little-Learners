@@ -207,8 +207,8 @@
   .ghost { box-shadow: 0 12px 24px rgba(59,47,99,.3) !important; }
 
   /* Color Mixing */
-  .paints { display: flex; justify-content: center; gap: clamp(14px, 4vw, 34px); flex-wrap: wrap; margin: 6px 0 10px; }
-  .paint { width: clamp(78px, 20vw, 110px); height: clamp(78px, 20vw, 110px); cursor: grab; touch-action: none; border-radius: 50%; }
+  .paints { display: flex; justify-content: center; gap: clamp(6px, 2vw, 30px); flex-wrap: wrap; margin: 6px 0 10px; }
+  .paint { width: clamp(54px, 14.5vw, 110px); height: clamp(54px, 14.5vw, 110px); cursor: grab; touch-action: none; border-radius: 50%; }
   .paint svg { width: 100%; height: 100%; display: block; }
   .paint .pname { display: none; }
   .bowlwrap { text-align: center; margin: 4px auto 0; }
@@ -1198,10 +1198,11 @@
 
   // ---------- Color Mixing ----------
   // Drag (or tap) two paints into the bowl to see what color they make. Nothing to get right or wrong: it's for exploring.
-  const PAINTS = [['Red', '#e03131'], ['Yellow', '#fcc419'], ['Blue', '#1c7ed6'], ['White', '#ffffff']].map(([name, hex]) => ({ name, hex }));
+  const PAINTS = [['Red', '#e03131'], ['Yellow', '#fcc419'], ['Blue', '#1c7ed6'], ['White', '#ffffff'], ['Black', '#212529']].map(([name, hex]) => ({ name, hex }));
   const MIXES = {
     'Red+Yellow': ['orange', '#fd7e14'], 'Blue+Yellow': ['green', '#2f9e44'], 'Blue+Red': ['purple', '#9c36b5'],
-    'Red+White': ['pink', '#f783ac'], 'Blue+White': ['light blue', '#74c0fc'], 'White+Yellow': ['light yellow', '#ffec99']
+    'Red+White': ['pink', '#f783ac'], 'Blue+White': ['light blue', '#74c0fc'], 'White+Yellow': ['light yellow', '#ffec99'],
+    'Black+Red': ['dark red', '#7a1f1f'], 'Black+Yellow': ['olive green', '#6b6b1e'], 'Black+Blue': ['dark blue', '#173a6b'], 'Black+White': ['gray', '#868e96']
   };
   const BOWL_SVG = fill => `<svg viewBox="0 0 200 130"><ellipse cx="100" cy="34" rx="92" ry="22" fill="#fff" stroke="#3b2f63" stroke-width="5"/>
     <ellipse class="paintpool" cx="100" cy="36" rx="80" ry="16" fill="${fill}"/>
