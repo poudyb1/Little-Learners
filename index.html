@@ -173,7 +173,11 @@
   #cheer { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 5; }
   #cheer span { font-size: clamp(42px, 11vw, 84px); font-weight: bold; color: var(--accent); text-shadow: 3px 3px 0 #fff, 6px 6px 0 var(--ink); animation: zoom .9s forwards; }
   @keyframes zoom { 0%{transform:scale(.3);opacity:0} 30%{transform:scale(1.15);opacity:1} 80%{opacity:1} 100%{transform:scale(1);opacity:0} }
-  .confetti { position: fixed; top: -20px; font-size: 28px; pointer-events: none; z-index: 4; animation: fall linear forwards; }
+  /* Confetti bursts out from where the child tapped: big pieces, about a second, never in the way of taps */
+  .confetti { position: fixed; font-size: clamp(38px, 10vw, 64px); line-height: 1; pointer-events: none; z-index: 4; translate: -50% -50%;
+              animation: burst ease-out forwards; }
+  @keyframes burst { 0% { transform: translate(0, 0) scale(.3) rotate(0); opacity: 1; } 70% { opacity: 1; }
+                     100% { transform: translate(var(--dx), var(--dy)) scale(1) rotate(var(--rot)); opacity: 0; } }
   @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
   .done .show { font-size: 70px; }
   .row { display: flex; gap: 22px; justify-content: center; flex-wrap: wrap; margin-top: 26px; }
@@ -218,7 +222,9 @@
   .mixsay { text-align: center; font-size: clamp(26px, 7vw, 40px); font-weight: bold; min-height: 1.4em; margin-top: 4px; }
   .mixsay .dot { display: inline-block; width: .8em; height: .8em; border-radius: 50%; border: 3px solid var(--ink); vertical-align: -0.1em; margin: 0 .15em; }
   .shelf { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; min-height: 56px; margin-top: 14px; }
-  .shelf span { width: 48px; height: 48px; border-radius: 50%; border: 3px solid var(--ink); animation: popin .4s; }
+  .shelf .paint.small { width: 56px; height: 56px; animation: popin .4s; }
+  .shelf .paint.small svg { width: 100%; height: 100%; }
+  .shelftitle { text-align: center; font-weight: bold; font-size: clamp(18px, 4.5vw, 24px); margin: 10px 0 0; min-height: 1em; }
 
   /* Shape Builder */
   .board { display: block; margin: 0 auto; width: clamp(240px, 70vw, 360px); height: auto; overflow: visible; }
@@ -239,6 +245,8 @@
   .dotboard .line { fill: none; stroke: #4c6ef5; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
   .dotboard .shape { stroke: none; opacity: 0; transition: opacity .6s; }
   .dotboard.done .shape { opacity: .9; }
+  .dotboard .face { opacity: 0; transition: opacity .6s .3s; }
+  .dotboard.done .face { opacity: 1; }
   .dotboard { cursor: pointer; touch-action: none; }
   .dotboard .dot { fill: #fff; stroke: var(--ink); stroke-width: 1.2; transition: opacity .6s; }
   .dotboard .dot.on { fill: #4c6ef5; }
@@ -247,6 +255,41 @@
   .dotboard.done .dot, .dotboard.done .num { opacity: 0; }
   .dotboard .dot.glow { animation: dotglow 1.2s ease-in-out infinite; }
   @keyframes dotglow { 0%,100% { fill: #fff; } 50% { fill: #ffe066; stroke-width: 2.4; } }
+  /* Shape Sorter */
+  .sorter { max-width: 620px; margin: 6px auto 0; padding: clamp(14px, 4vw, 24px); border: 5px solid var(--ink); border-radius: 28px; box-shadow: 0 8px 0 var(--ink);
+            background: linear-gradient(#ff8787, #fa5252); display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(12px, 4vw, 26px); }
+  .sorter.done { animation: cardpop .6s 2; }
+  .hole { width: var(--ss); height: var(--ss); border-radius: 18px; background: rgba(255,255,255,.18); display: flex; align-items: center; justify-content: center; position: relative; }
+  .hole svg { width: 88%; height: 88%; overflow: visible; }
+  .hole .in { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; animation: dropin .45s ease-in forwards; }
+  @keyframes dropin { 0% { transform: scale(1.15); opacity: 1; } 70% { transform: scale(.75); opacity: 1; } 100% { transform: scale(.7); opacity: .0; } }
+  .hole.glow { animation: holeglow 1.4s ease-in-out infinite; }
+  @keyframes holeglow { 0%,100% { box-shadow: 0 0 0 0 rgba(255,214,0,0); } 50% { box-shadow: 0 0 0 10px rgba(255,214,0,.85); } }
+  .blocks { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(12px, 4vw, 26px); margin: 22px auto 0; max-width: 620px; min-height: var(--ss); }
+  .block { width: var(--ss); height: var(--ss); cursor: grab; touch-action: none; display: flex; align-items: center; justify-content: center; }
+  .block svg { width: 88%; height: 88%; overflow: visible; }
+  /* Shape Hunt */
+  .hunt { display: block; margin: 4px auto 0; width: min(94vw, 640px); height: auto; border: 5px solid var(--ink); border-radius: 24px; box-shadow: 0 8px 0 var(--ink); background: #ffe8cc; }
+  .hunt .obj { cursor: pointer; transform-box: fill-box; transform-origin: center; }
+  .hunt .obj.glow { animation: huntglow 1.3s ease-in-out infinite; }
+  @keyframes huntglow { 0%,100% { filter: drop-shadow(0 0 0 rgba(255,214,0,0)); } 50% { filter: drop-shadow(0 0 7px #ffd400) drop-shadow(0 0 3px #ffd400); } }
+  .hunt .obj.found { animation: huntfound .5s ease-in-out 3; filter: drop-shadow(0 0 6px #ffd400); }
+  @keyframes huntfound { 50% { transform: scale(1.15); } }
+  /* Count It */
+  .countpick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; max-width: 460px; margin: 10px auto; }
+  .countpick button { font: bold clamp(24px, 6.5vw, 34px) "Baloo 2", "Comic Sans MS", sans-serif; color: var(--ink); background: #fff; border: 4px solid var(--ink);
+                      border-radius: 18px; box-shadow: 0 4px 0 var(--ink); padding: 6px 0; cursor: pointer; }
+  .countpick button.def { background: #ffe066; }
+  .countgo { display: block; margin: 14px auto 0; font: bold clamp(24px, 6vw, 32px) "Baloo 2", "Comic Sans MS", sans-serif; color: #fff; background: #7950f2;
+             border: 4px solid var(--ink); border-radius: 22px; box-shadow: 0 5px 0 var(--ink); padding: 8px 26px; cursor: pointer; }
+  .counter { text-align: center; font: bold clamp(56px, 16vw, 96px) "Baloo 2", "Comic Sans MS", sans-serif; line-height: 1; color: #7950f2; min-height: 1em; }
+  .balls { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(8px, 2.4vw, 16px); max-width: 640px; margin: 8px auto; }
+  .ball { width: var(--bs); height: var(--bs); border-radius: 50%; border: 4px solid var(--ink); cursor: pointer; display: flex; align-items: center; justify-content: center;
+          font: bold calc(var(--bs) * .45) "Baloo 2", "Comic Sans MS", sans-serif; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.35);
+          background: radial-gradient(circle at 32% 30%, rgba(255,255,255,.75) 0 12%, transparent 13%), var(--c); opacity: .55; transition: opacity .2s; touch-action: manipulation; }
+  .ball.on { opacity: 1; animation: cardpop .35s; }
+  .ball.jump { animation: balljump .6s ease-in-out 3; }
+  @keyframes balljump { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-34px) scale(1.08); } 60% { transform: translateY(-34px) scale(1.08); } }
   /* Animal Homes */
   .homeanimal { display: block; margin: 0 auto; width: max-content; font-size: clamp(140px, 40vw, 230px); line-height: 1.05; cursor: grab;
                 touch-action: none; user-select: none; animation: bob 1.8s ease-in-out infinite; }
@@ -439,13 +482,30 @@
     let done = false, timer;
     const finish = () => { if (done) return; done = true; clearTimeout(timer); if (then && seq === speakSeq) then(); };
     if (!soundOn || !('speechSynthesis' in window)) { if (then) setTimeout(finish, 50); return; }
+    // Phone browsers can get the voice stuck: speaking right after cancel() is sometimes dropped, the voice can be left
+    // paused after the screen locks, and an utterance that gets garbage-collected never finishes. So: keep a reference,
+    // resume first, wait a moment after a cancel, and if it hasn't started within 1.5 s, reset the voice and try once more.
+    const busy = speechSynthesis.speaking || speechSynthesis.pending;
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    const v = pickVoice(); if (v) { u.voice = v; u.lang = v.lang; }
-    u.rate = 0.9; u.pitch = 1.1;
-    if (then) { u.onend = finish; timer = setTimeout(finish, 1500 + text.length * 120); } // fallback if onend never fires
-    speechSynthesis.speak(u);
+    const make = () => {
+      const u = new SpeechSynthesisUtterance(text);
+      const v = pickVoice(); if (v) { u.voice = v; u.lang = v.lang; }
+      u.rate = 0.9; u.pitch = 1.1;
+      u.onend = finish; u.onerror = finish;
+      return u;
+    };
+    if (then) timer = setTimeout(finish, 2500 + text.length * 120);   // fallback if onend never fires
+    const go = (retry) => {
+      if (seq !== speakSeq) return;
+      const u = currentUtterance = make();
+      let started = false; u.onstart = () => { started = true; };
+      speechSynthesis.resume();
+      speechSynthesis.speak(u);
+      if (retry) setTimeout(() => { if (!started && seq === speakSeq && !done) { speechSynthesis.cancel(); setTimeout(() => go(false), 80); } }, 1500);
+    };
+    if (busy) setTimeout(() => go(true), 60); else go(true);
   }
+  let currentUtterance = null;
   function hush() { speakSeq++; if ('speechSynthesis' in window) speechSynthesis.cancel(); stopAnimal(); }
 
   // Real animal recordings live in sounds/<name>.mp3. If one is missing, the sound is spoken instead.
@@ -486,6 +546,7 @@
     if (!soundOn) return;
     try {
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state !== 'running') actx.resume();
       freqs.forEach((f, i) => {
         const o = actx.createOscillator(), g = actx.createGain();
         o.type = 'triangle'; o.frequency.value = f;
@@ -593,13 +654,21 @@
   });
 
 
+  let lastTap = null;
+  addEventListener('pointerdown', e => { lastTap = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
+  addEventListener('pointerup', e => { lastTap = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);   // a drag ends where it was dropped
   // Right answer: a big happy picture and a burst of confetti (with the chime from yay()). No spoken praise.
   function cheer() {
     const c = document.getElementById('cheer');
     c.innerHTML = ''; c.append(h('span', {}, pick(['🎉','🌟','🥳','🎊','⭐'])));
-    for (let i = 0; i < 30; i++) {
-      const f = h('div', { class: 'confetti', style: `left:${Math.random()*100}vw; animation-duration:${1.2+Math.random()*1.2}s` }, pick(['🎉','⭐','🎈','✨','🌟','💖']));
-      document.body.append(f); setTimeout(() => f.remove(), 2600);
+    // burst from the last tap (or the middle of the screen), spreading over about the middle of the screen
+    const x = lastTap && Date.now() - lastTap.t < 4000 ? lastTap.x : innerWidth / 2, y = lastTap && Date.now() - lastTap.t < 4000 ? lastTap.y : innerHeight / 2;
+    const reach = Math.min(innerWidth, innerHeight) * 0.42;
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2 + Math.random() * 0.3, d = reach * (0.45 + Math.random() * 0.55);
+      const f = h('div', { class: 'confetti', style: `left:${x}px; top:${y}px; --dx:${Math.cos(a) * d}px; --dy:${Math.sin(a) * d}px; --rot:${Math.random() * 360 - 180}deg; animation-duration:${0.9 + Math.random() * 0.4}s` },
+        pick(['🎉','⭐','🎈','✨','🌟','💖']));
+      document.body.append(f); setTimeout(() => f.remove(), 1400);
     }
   }
   // Wrong answer: a big soft X over what was tapped, which wobbles and fades.
@@ -681,7 +750,7 @@
       quiz: () => numberQuiz()
     },
     animals: {
-      title: 'Animals & Sounds', desc: 'Moo, quack and neigh!', pics: ['🐄','🦆','🐖'], color: '#40c057', items: ANIMALS, bigCards: true,
+      title: 'Animals & Homes', desc: 'Sounds and where they live', pics: ['🐄','🦆','🐖'], color: '#40c057', items: ANIMALS, bigCards: true,
       hint: 'Tap an animal to hear it and see where it lives',
       learnCard: it => [h('div', { class: 'emoji' }, it.emoji), h('div', { class: 'lbl' }, it.name)],
 
@@ -719,6 +788,12 @@
       ask: it => ({ q: 'Find the color', show: it.name, showText: true, say: `Find the color ${it.name.toLowerCase()}`, card: o => [h('div', { html: colorBlob(o, 96) })] }),
       after: it => `${it.name}!`,
       bubble: o => h('div', { html: colorBlob(o, 70) }),
+      // In Fishing, the whole fish is the color.
+      fishBody: (o, size) => `<svg viewBox="0 0 130 100" width="${size * 1.3}" height="${size}" style="overflow:visible">
+        <g fill="${o.hex}" stroke="#3b2f63" stroke-width="4" stroke-linejoin="round">
+          <polygon points="6,22 44,50 6,78"/><path d="M62 20 Q74 4 90 18"/><ellipse cx="76" cy="50" rx="50" ry="32"/></g>
+        <path d="M52 34 Q60 50 52 66" stroke="#3b2f63" stroke-width="3" fill="none" opacity=".5"/>
+        <circle cx="104" cy="44" r="7" fill="#fff" stroke="#3b2f63" stroke-width="2"/><circle cx="106" cy="44" r="3" fill="#3b2f63"/></svg>`,
       catchAsk: it => ({ q: `Catch ${it.name.toLowerCase()}`, say: `Catch the color ${it.name.toLowerCase()}!` })
     },
     spelling: { title: 'Spelling', desc: 'Make words, read words', pics: ['✏️','🐈','🔤'], color: '#12b886', items: WORDS, spelling: true }
@@ -770,8 +845,13 @@
       h('p', { class: 'sub' }, t.hint),
       h('div', { class: 'playbar' },
         h('button', { class: 'playbtn', style: `background:${t.color}`, onclick: () => t.quiz ? t.quiz() : quiz(key) }, '🎮 Quiz'),
+        key === 'numbers' ? h('button', { class: 'playbtn', style: 'background:#7950f2', onclick: () => countIt() }, '🔢 Count It') : '',
         key === 'animals'
           ? h('button', { class: 'playbtn', style: 'background:#ff6b9a', onclick: () => animalHomes() }, '🏡 Animal Homes')
+          : key === 'shapes'
+          ? h('span', { style: 'display:contents' },
+              h('button', { class: 'playbtn', style: 'background:#ff6b9a', onclick: () => shapeSorter() }, '🧩 Shape Sorter'),
+              h('button', { class: 'playbtn', style: 'background:#20c997', onclick: () => shapeHunt() }, '🔍 Shape Hunt'))
           : h('button', { class: 'playbtn', style: 'background:#ff6b9a', onclick: () => catchGame(key) }, '🎣 Fishing')),
       h('div', { class: t.bigCards ? 'grid big' : 'grid' }, t.items.map(it => {
         const c = h('div', { class: 'card', role: 'button', onclick: () => tapCard(it, c) }, t.learnCard(it));
@@ -886,15 +966,18 @@
       // Reel in a caught fish: the line drops onto it, then pulls it up out of the water to the rod.
       const reel = f => {
         const fw = f.el.offsetWidth, fh = f.el.offsetHeight, sx = f.x, sy = f.cy;
-        const ex = tip.x - fw / 2, ey = tip.y + 26, t0 = performance.now();
+        // the hook goes in the fish's mouth: the front of the fish, on the side it swims toward
+        const mx = f.dir * fw * 0.43, my = fh * 0.06;
+        const ex = tip.x - fw / 2 - mx * Math.cos(20 * Math.PI / 180), ey = tip.y + 26, t0 = performance.now();
         kid.classList.add('happy'); bob.style.display = 'none';
         const anim = now => {
           if (gen !== screenGen) return;
           const t = now - t0, k = Math.max(0, Math.min(1, (t - 350) / 900)), e = 1 - Math.pow(1 - k, 3);
           const x = sx + (ex - sx) * e, y = sy + (ey - sy) * e - Math.sin(k * Math.PI) * 30;
-          const rot = -20 * e + (t > 1250 ? Math.sin(t / 55) * 10 : 0);
+          const rot = -f.dir * 20 * e + (t > 1250 ? Math.sin(t / 55) * 10 : 0);   // nose tips up toward the rod
           f.el.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg)`;
-          const hx = x + fw / 2, hy = y + fh * 0.2, lk = Math.min(1, t / 350);
+          const ra = rot * Math.PI / 180;
+          const hx = x + fw / 2 + mx * Math.cos(ra) - my * Math.sin(ra), hy = y + fh / 2 + mx * Math.sin(ra) + my * Math.cos(ra), lk = Math.min(1, t / 350);
           const bend = Math.sin(Math.min(1, t / 700) * Math.PI / 2) * (1 - e * 0.6) * 22;   // the rod bends while it pulls
           const tx = tip.x, ty = tip.y + bend;
           rodPath.setAttribute('d', `M44 40 Q ${tip.x * 0.6} ${tip.y + 4 + bend * 0.4} ${tx} ${ty}`);
@@ -1164,8 +1247,15 @@
   soundBtn.addEventListener('click', () => {
     soundOn = !soundOn; localStorage.setItem('ll_sound', soundOn ? 'on' : 'off');
     soundBtn.textContent = soundOn ? '🔊' : '🔇';
-    if (!soundOn) hush();
+    if (!soundOn) hush(); else { wakeAudio(); speak('Sound on!'); }
   });
+  // Phones pause audio after a call, the screen locking or switching apps. Wake it up on every tap, and when the page comes back.
+  function wakeAudio() {
+    try { if (actx && actx.state !== 'running') actx.resume(); } catch (e) {}
+    if ('speechSynthesis' in window && speechSynthesis.paused) speechSynthesis.resume();
+  }
+  addEventListener('pointerdown', wakeAudio, true);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && 'speechSynthesis' in window) { speechSynthesis.cancel(); wakeAudio(); } });
 
   // ---------- Drag or tap ----------
   // Press and drag: a copy follows the finger and onDrop(x, y) says where it landed (return true to keep it).
@@ -1207,49 +1297,102 @@
   const BOWL_SVG = fill => `<svg viewBox="0 0 200 130"><ellipse cx="100" cy="34" rx="92" ry="22" fill="#fff" stroke="#3b2f63" stroke-width="5"/>
     <ellipse class="paintpool" cx="100" cy="36" rx="80" ry="16" fill="${fill}"/>
     <path d="M8 34 C14 100 52 124 100 124 C148 124 186 100 192 34 C186 52 150 58 100 58 C50 58 14 52 8 34Z" fill="#ffd8a8" stroke="#3b2f63" stroke-width="5"/></svg>`;
+  // Mixing a made color with another (not in MIXES): work in hue / lightness, the way kids see paint behave.
+  // White makes it lighter, black makes it darker, colors far apart on the wheel turn brown, close ones blend.
+  const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  function toHsl(hex) {
+    const [r, g, b] = rgb(hex), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+    if (!d) return [0, 0, l];
+    const s = d / (1 - Math.abs(2 * l - 1));
+    const hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [(hh * 60 + 360) % 360, s, l];
+  }
+  function fromHsl(hh, s, l) {
+    const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((hh / 60) % 2 - 1)), m = l - c / 2;
+    const [r, g, b] = hh < 60 ? [c, x, 0] : hh < 120 ? [x, c, 0] : hh < 180 ? [0, c, x] : hh < 240 ? [0, x, c] : hh < 300 ? [x, 0, c] : [c, 0, x];
+    return '#' + [r, g, b].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
+  }
+  // Paint mixes on the red-yellow-blue wheel (blue + yellow = green), so hues are moved onto that wheel to mix them.
+  const RGB_H = [0, 30, 60, 120, 240, 280, 360], RYB_H = [0, 60, 120, 180, 240, 300, 360];
+  const remap = (hh, from, to) => { for (let i = 1; i < from.length; i++) if (hh <= from[i]) return to[i - 1] + (hh - from[i - 1]) / (from[i] - from[i - 1]) * (to[i] - to[i - 1]); return hh; };
+  const hueName = hh => hh < 15 || hh >= 345 ? 'red' : hh < 45 ? 'orange' : hh < 70 ? 'yellow' : hh < 170 ? 'green' : hh < 250 ? 'blue' : hh < 300 ? 'purple' : 'pink';
+  function nameOf(hh, s, l) {
+    if (s < 0.15) return l > 0.9 ? 'white' : l < 0.15 ? 'black' : l > 0.7 ? 'light gray' : l < 0.35 ? 'dark gray' : 'gray';
+    const base = hueName(hh);
+    if (base === 'pink') return l < 0.35 ? 'dark pink' : 'pink';
+    return (l > 0.72 ? 'light ' : l < 0.36 ? 'dark ' : '') + base;
+  }
+  function mixOf(a, b) {
+    if (a.name === b.name) return [a.name.toLowerCase(), a.hex];
+    const key = [a.name, b.name].sort().join('+');
+    if (MIXES[key]) return MIXES[key];
+    const A = toHsl(a.hex), B = toHsl(b.hex);
+    const gray = c => c[1] < 0.15;
+    let hh, s, l;
+    if (gray(A) || gray(B)) {   // white, black or gray: same color, lighter or darker
+      const [c, g] = gray(A) && !gray(B) ? [B, A] : gray(B) && !gray(A) ? [A, B] : [A, B];
+      hh = c[0]; s = gray(c) ? 0 : c[1] * 0.85; l = (c[1] < 0.15 ? (A[2] + B[2]) / 2 : c[2] * 0.5 + g[2] * 0.5);
+    } else {
+      const ha = remap(A[0], RGB_H, RYB_H), hb = remap(B[0], RGB_H, RYB_H);
+      let d = Math.abs(ha - hb); d = Math.min(d, 360 - d);
+      if (d > 140) return ['brown', '#8b5a2b'];   // opposite colors (red + green, blue + orange, yellow + purple) make brown, like real paint
+      const x = Math.cos(ha * Math.PI / 180) + Math.cos(hb * Math.PI / 180), y = Math.sin(ha * Math.PI / 180) + Math.sin(hb * Math.PI / 180);
+      hh = remap((Math.atan2(y, x) * 180 / Math.PI + 360) % 360, RYB_H, RGB_H); s = (A[1] + B[1]) / 2; l = (A[2] + B[2]) / 2;
+    }
+    return [nameOf(hh, s, l), fromHsl(hh, s, l)];
+  }
   function mixColors() {
     startEasy('mix');
-    let inBowl = [], busy = false, timer;
+    let inBowl = [], busy = false, mixGen = 0;
+    const timers = [];
+    const later = (fn, ms) => { const g = mixGen; timers.push(setTimeout(() => { if (g === mixGen) fn(); }, ms)); };   // ignored once a new mix starts
     const bowl = h('div', { class: 'bowl', html: BOWL_SVG('#f1ecff') });
     const sayEl = h('div', { class: 'mixsay' }, '');
     const shelf = h('div', { class: 'shelf' });
+    const shelfTitle = h('p', { class: 'shelftitle' }, '');
     const made = new Set();
     const setPool = hex => bowl.querySelector('.paintpool').setAttribute('fill', hex);
+    const cap = t => t[0].toUpperCase() + t.slice(1);
     const add = c => {
       if (busy) return;
       inBowl.push(c); tone([500 + inBowl.length * 150], 0.08);
       bowl.classList.remove('swirl'); void bowl.offsetWidth; bowl.classList.add('swirl');
       if (inBowl.length === 1) {
-        setPool(c.hex); sayEl.innerHTML = ''; sayEl.append(h('span', { class: 'dot', style: `background:${c.hex}` }), ` ${c.name} + ?`);
-        speak(`${c.name}. Now add another color!`);
+        setPool(c.hex); sayEl.innerHTML = ''; sayEl.append(h('span', { class: 'dot', style: `background:${c.hex}` }), ` ${cap(c.name)} + ?`);
+        speak(`${cap(c.name)}. Now add another color!`);
         return;
       }
       busy = true;
-      const [a, b] = inBowl, key = [a.name, b.name].sort().join('+');
-      const [name, hex] = a === b ? [a.name.toLowerCase(), a.hex] : MIXES[key];
-      setTimeout(() => setPool(hex), 450);
+      const [a, b] = inBowl;
+      const [name, hex] = mixOf(a, b);
+      const same = name === a.name.toLowerCase() && name === b.name.toLowerCase();
+      later(() => setPool(hex), 450);
       sayEl.innerHTML = '';
       sayEl.append(h('span', { class: 'dot', style: `background:${a.hex}` }), ' + ', h('span', { class: 'dot', style: `background:${b.hex}` }), ' = ',
-        h('span', { class: 'dot', style: `background:${hex}` }), ` ${name[0].toUpperCase() + name.slice(1)}!`);
-      yay(); if (a !== b) cheer();
-      if (a !== b && !made.has(name)) { made.add(name); shelf.append(h('span', { style: `background:${hex}`, title: name })); }
-      const text = a === b ? `${a.name} and ${b.name} is still ${name}.` : `${a.name} and ${b.name.toLowerCase()} make ${name}!`;
-      speak(text, () => { timer = setTimeout(reset, 1200); });
-      timer = setTimeout(reset, 2500 + text.length * 130);   // in case the voice is cut off
+        h('span', { class: 'dot', style: `background:${hex}` }), ` ${cap(name)}!`);
+      yay(); if (!same) cheer();
+      // a new color goes on the shelf, where it can be used like a paint
+      if (!same && !made.has(name) && !PAINTS.some(p => p.name.toLowerCase() === name)) {
+        made.add(name); shelf.append(paintEl({ name: cap(name), hex }, 56));
+        shelfTitle.textContent = 'Your colors: use them too!';
+      }
+      const text = same ? `${cap(a.name)} and ${b.name.toLowerCase()} is still ${name}.` : `${cap(a.name)} and ${b.name.toLowerCase()} make ${name}!`;
+      speak(text, () => later(reset, 1200));
+      later(reset, 2500 + text.length * 130);   // in case the voice is cut off
     };
-    const reset = () => { clearTimeout(timer); inBowl = []; busy = false; setPool('#f1ecff'); sayEl.textContent = 'Pick two colors!'; };
-    const paints = PAINTS.map(c => {
-      const el = h('div', { class: 'paint', role: 'button', 'aria-label': c.name, html: colorBlob(c, 100) });
+    const reset = () => { mixGen++; timers.forEach(clearTimeout); timers.length = 0; inBowl = []; busy = false; setPool('#f1ecff'); sayEl.textContent = 'Pick two colors!'; };
+    function paintEl(c, size) {
+      const el = h('div', { class: size ? 'paint small' : 'paint', role: 'button', 'aria-label': c.name, html: colorBlob(c, size || 100) });
       dragOrTap(el, () => add(c), (x, y) => { if (inside(bowl, x, y, 30)) { add(c); return true; } return false; });
       return el;
-    });
+    }
     screen('colors',
       h('h2', {}, 'Mix Colors'),
       h('p', { class: 'sub' }, 'Drag two paints into the bowl, or tap them'),
-      h('div', { class: 'paints' }, paints),
+      h('div', { class: 'paints' }, PAINTS.map(c => paintEl(c))),
       h('div', { class: 'bowlwrap' }, bowl),
-      sayEl, shelf);
-    cleanup = () => clearTimeout(timer);
+      sayEl, shelfTitle, shelf);
+    cleanup = () => { mixGen++; timers.forEach(clearTimeout); };
     reset();
     speak('Drag two colors into the bowl to make a new color!');
   }
@@ -1259,12 +1402,19 @@
   // Tapping a shape says its name. Dropping it on the wrong spot shows the soft X; if a child seems stuck, a shape glows.
   // Pictures are drawn on a 100 x 100 board: r = rectangle, c = circle, t = triangle.
   const BUILDS = [
-    { name: 'tree', go: 'bounce', parts: [['c', 50, 36, 26, '#40c057'], ['r', 43, 60, 14, 32, '#a0522d']] },
-    { name: 'ice cream', go: 'bounce', parts: [['t', [[28, 50], [72, 50], [50, 94]], '#f59f00'], ['c', 50, 36, 22, '#f783ac']] },
+    { name: 'tree', go: 'bounce', parts: [['r', 43, 58, 14, 36, '#a0522d'], ['c', 31, 46, 17, '#37b24d'], ['c', 69, 46, 17, '#37b24d'], ['c', 50, 30, 22, '#40c057']] },
+    { name: 'ice cream', go: 'bounce', parts: [['t', [[30, 54], [70, 54], [50, 98]], '#f59f00'], ['c', 50, 38, 20, '#f783ac'],
+        ['c', 35, 54, 8, '#faa2c1'], ['c', 50, 57, 8, '#faa2c1'], ['c', 65, 54, 8, '#faa2c1'], ['c', 50, 13, 6, '#e03131']] },
     { name: 'house', go: 'bounce', parts: [['r', 22, 48, 56, 44, '#ff922b'], ['t', [[14, 50], [86, 50], [50, 14]], '#e03131'], ['r', 43, 64, 14, 28, '#7048e8']] },
     { name: 'car', go: 'go-side', parts: [['r', 30, 30, 40, 22, '#74c0fc'], ['r', 10, 50, 80, 24, '#e03131'], ['c', 30, 76, 11, '#495057'], ['c', 70, 76, 11, '#495057']] },
     { name: 'rocket', go: 'go-up', parts: [['r', 38, 30, 24, 50, '#dee2e6'], ['t', [[38, 30], [62, 30], [50, 4]], '#e03131'],
-        ['t', [[38, 56], [38, 82], [22, 82]], '#4dabf7'], ['t', [[62, 56], [62, 82], [78, 82]], '#4dabf7'], ['c', 50, 47, 7, '#4dabf7']] }
+        ['t', [[38, 56], [38, 82], [22, 82]], '#4dabf7'], ['t', [[62, 56], [62, 82], [78, 82]], '#4dabf7'], ['c', 50, 47, 7, '#4dabf7']] },
+    { name: 'boat', go: 'go-side', parts: [['r', 48, 12, 4, 50, '#868e96'], ['t', [[54, 14], [54, 56], [86, 56]], '#ffffff'], ['r', 18, 62, 64, 18, '#e8590c'],
+        ['t', [[4, 62], [18, 62], [18, 80]], '#e8590c'], ['t', [[82, 62], [96, 62], [82, 80]], '#e8590c']] },
+    { name: 'fish', go: 'go-side', parts: [['t', [[66, 50], [96, 28], [96, 72]], '#f76707'], ['c', 44, 50, 28, '#ffa94d'], ['c', 32, 44, 6, '#343a40']] },
+    { name: 'sun', go: 'bounce', parts: [['c', 50, 50, 22, '#fcc419'], ['t', [[40, 24], [60, 24], [50, 4]], '#ff922b'], ['t', [[40, 76], [60, 76], [50, 96]], '#ff922b'],
+        ['t', [[24, 40], [24, 60], [4, 50]], '#ff922b'], ['t', [[76, 40], [76, 60], [96, 50]], '#ff922b']] },
+    { name: 'snowman', go: 'bounce', parts: [['c', 50, 74, 21, '#f8f9fa'], ['c', 50, 42, 14, '#f8f9fa'], ['c', 50, 19, 10, '#f8f9fa'], ['r', 40, 0, 20, 10, '#343a40']] }
   ];
   const partBox = p => p[0] === 'r' ? { x: p[1], y: p[2], w: p[3], h: p[4] }
     : p[0] === 'c' ? { x: p[1] - p[3], y: p[2] - p[3], w: p[3] * 2, h: p[3] * 2 }
@@ -1277,12 +1427,11 @@
   const partName = p => p[0] === 'c' ? 'Circle' : p[0] === 't' ? 'Triangle' : p[3] === p[4] ? 'Square' : 'Rectangle';
   function shapeBuilder() {
     startEasy('build');
-    const recent = [];
+    const nextBuild = bagOf(BUILDS);   // every picture once before any repeat
     let timer;
     const setT = t => { clearTimeout(timer); timer = t; };
     function next() {
-      const lvl = levelOf('build');
-      const pic = nextTarget(BUILDS.slice(0, [2, 3, 4, 5, 5][lvl]).map((b, i) => ({ ...b, id: b.name })), recent);
+      const pic = nextBuild();
       const spots = pic.parts.map(p => ({ p, key: partKey(p), filled: false }));
       const board = h('div', { html: `<svg class="board" viewBox="-4 -4 108 108">${spots.map((s, i) => partSvg(s.p, 'slot-shape s' + i, 'rgba(255,255,255,.55)')).join('')}</svg>` }).firstChild;
       const tray = h('div', { class: 'tray' });
@@ -1290,6 +1439,7 @@
         h('h2', {}, 'Shape Builder'),
         h('p', { class: 'sub' }, `Build ${/^[aeiou]/.test(pic.name) ? 'an' : 'a'} ${pic.name}! Drag each shape to its spot`),
         board, tray);
+      document.getElementById('deco').innerHTML = '';   // no floating shapes behind the puzzle, so they aren't mixed up with the pieces
       const scale = board.getBoundingClientRect().width / 108;
       const pieces = shuffle(spots.map(s => s.p)).map(p => {
         const b = partBox(p), pad = 3;
@@ -1325,6 +1475,141 @@
     next();
   }
 
+  // ---------- Shape Sorter ----------
+  // Like the toy: drag each block into the hole with its shape, and it drops in with a clunk. Tapping a block says its name.
+  // 2 holes at first, up to 4. A wrong hole shows the soft X and the block goes back; if a child seems stuck, the right hole glows.
+  function shapeSorter() {
+    startEasy('sorter');
+    let timer;
+    const setT = t => { clearTimeout(timer); timer = t; };
+    const holeSvg = sh => `<svg viewBox="0 0 100 100" style="fill:#5c1f1f;stroke:#3b2f63;stroke-width:3">${SHAPE_SVG[sh.name]}</svg>`;
+    function next() {
+      const lvl = levelOf('sorter');
+      const n = [2, 3, 3, 4, 4][lvl];
+      const set = shuffle(TOPICS.shapes.pool(lvl)).slice(0, n);
+      let missed = false, left = n;
+      const holes = {};
+      const holeOrder = shuffle(set);
+      const sorter = h('div', { class: 'sorter' }, holeOrder.map(sh => holes[sh.id] = h('div', { class: 'hole', html: holeSvg(sh) })));
+      const blocks = h('div', { class: 'blocks' });
+      const wrap = h('div', { style: '--ss: clamp(84px, 24vw, 130px)' }, sorter, blocks);
+      screen('shapes', h('h2', {}, 'Shape Sorter'), h('p', { class: 'sub' }, 'Drag each shape into its hole'), wrap);
+      document.getElementById('deco').innerHTML = '';   // nothing in the background to mix up with the shapes
+      cleanup = () => clearTimeout(timer);
+      let order = shuffle(set);
+      if (order.every((sh, i) => sh === holeOrder[i])) order = order.slice().reverse();   // blocks never line up right under their holes
+      const remaining = new Set(order.map(sh => sh.id));
+      const nudge = nudger(() => { const id = [...remaining][0]; return id ? holes[id] : null; }, 10000);
+      order.forEach(sh => {
+        const el = h('div', { class: 'block', role: 'button', 'aria-label': sh.name, html: shapeSvg(sh, 100) });
+        dragOrTap(el, () => { speak(sh.name); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }, (x, y) => {
+          const id = Object.keys(holes).find(k => remaining.has(k) && inside(holes[k], x, y, 16));
+          if (!id) return false;
+          if (id !== sh.id) { softX(holes[id]); missed = true; nudge.miss(); adjustSkill('sorter', false); return false; }
+          // it fits: drop it in with a clunk
+          remaining.delete(sh.id); el.remove();
+          holes[sh.id].append(h('div', { class: 'in', html: shapeSvg(sh, 100) }));
+          tone([220, 140], 0.1); speak(sh.name);
+          if (--left > 0) { nudge.step(10000); return true; }
+          nudge.stop(); if (!missed && !nudge.helped) adjustSkill('sorter', true);
+          setTimeout(() => { sorter.classList.add('done'); yay(); cheer(); }, 500);
+          thenNext(done => setTimeout(() => speak('All the shapes are in!', () => setTimeout(done, 900)), 900), 8000, setT, next);
+          return true;
+        });
+        blocks.append(el);
+      });
+      speak('Put each shape in its hole!');
+    }
+    next();
+  }
+
+  // ---------- Shape Hunt ----------
+  // A room full of everyday things. "Find the circle!" and the child taps the clock; "The clock is a circle!"
+  // Simple shapes first (circle, square, triangle, star); more as the hidden level rises. Keys do nothing here.
+  const HUNT = {
+    Circle:    ['clock', `<circle cx="300" cy="62" r="32" fill="#fff" stroke="#3b2f63" stroke-width="5"/><path d="M300 62 L300 42 M300 62 L314 70" stroke="#3b2f63" stroke-width="4" stroke-linecap="round"/>`],
+    Rectangle: ['door', `<rect x="20" y="72" width="70" height="148" rx="3" fill="#a0522d" stroke="#3b2f63" stroke-width="5"/><circle cx="76" cy="150" r="5" fill="#ffd43b"/>`],
+    Square:    ['window', `<rect x="150" y="38" width="82" height="82" fill="#a5d8ff" stroke="#3b2f63" stroke-width="5"/><path d="M191 38 V120 M150 79 H232" stroke="#fff" stroke-width="5"/>`],
+    Triangle:  ['pizza slice', `<polygon points="112,236 176,236 144,290" fill="#ffd43b" stroke="#e8590c" stroke-width="5" stroke-linejoin="round"/><circle cx="135" cy="248" r="6" fill="#e03131"/><circle cx="154" cy="252" r="5" fill="#e03131"/><circle cx="144" cy="268" r="5" fill="#e03131"/>`],
+    Star:      ['sticker', `<polygon points="112,16 119,35 140,35 123,47 129,67 112,55 95,67 101,47 84,35 105,35" fill="#fcc419" stroke="#3b2f63" stroke-width="3" stroke-linejoin="round"/>`],
+    Heart:     ['balloon', `<path d="M200 152 L200 214" stroke="#495057" stroke-width="2" fill="none"/><path d="M200 198 C178 182 172 168 181 158 C188 151 197 154 200 161 C203 154 212 151 219 158 C228 168 222 182 200 198Z" transform="translate(-20 -36) scale(1.1)" fill="#f03e3e" stroke="#3b2f63" stroke-width="3"/>`],
+    Oval:      ['rug', `<ellipse cx="262" cy="264" rx="64" ry="22" fill="#9775fa" stroke="#3b2f63" stroke-width="5"/><ellipse cx="262" cy="264" rx="42" ry="12" fill="none" stroke="#e5dbff" stroke-width="3"/>`],
+    Diamond:   ['kite', `<path d="M370 136 Q360 150 372 162" stroke="#495057" stroke-width="2" fill="none"/><polygon points="370,66 394,101 370,136 346,101" fill="#20c997" stroke="#3b2f63" stroke-width="4" stroke-linejoin="round"/>`],
+    Trapezoid: ['lamp', `<path d="M352 208 V262 M334 264 H370" stroke="#495057" stroke-width="5" stroke-linecap="round"/><polygon points="338,172 366,172 384,208 320,208" fill="#ffa94d" stroke="#3b2f63" stroke-width="4" stroke-linejoin="round"/>`]
+  };
+  function shapeHunt() {
+    startEasy('hunt');
+    const recent = [];
+    let timer;
+    const setT = t => { clearTimeout(timer); timer = t; };
+    function next() {
+      const lvl = levelOf('hunt');
+      const pool = SHAPES.filter(sh => HUNT[sh.name]).slice(0, [4, 6, 9, 9, 9][lvl]);
+      const it = nextTarget(pool, recent);
+      const name = it.name.toLowerCase();
+      const scene = h('div', { html: `<svg class="hunt" viewBox="0 0 400 300">
+        <rect x="0" y="220" width="400" height="80" fill="#d9a066"/><path d="M0 220 H400" stroke="#3b2f63" stroke-width="4"/>
+        ${Object.entries(HUNT).map(([shape, [thing, art]]) => `<g class="obj" data-shape="${shape}" aria-label="${thing}">${art}</g>`).join('')}</svg>` }).firstChild;
+      screen('shapes', h('div', { class: 'prompt' }, h('div', { class: 'q' }, `Find the ${name}!`),
+        h('div', { style: 'margin-top:8px' }, h('button', { class: 'say', onclick: () => speak(`Find the ${name}!`) }, '🔈 Say it again'))), scene);
+      document.getElementById('deco').innerHTML = '';
+      cleanup = () => clearTimeout(timer);
+      const objEl = sh => scene.querySelector(`.obj[data-shape="${sh}"]`);
+      const nudge = nudger(() => objEl(it.name), 10000);
+      let done = false, missed = false;
+      scene.querySelectorAll('.obj').forEach(g => g.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        if (done) return;
+        const sh = g.dataset.shape;
+        if (sh !== it.name) { softX(g); missed = true; nudge.miss(); adjustSkill('hunt', false); return; }
+        done = true; nudge.stop(); if (!missed && !nudge.helped) adjustSkill('hunt', true);
+        g.classList.add('found'); yay(); cheer();
+        sayThenNext(`The ${HUNT[sh][0]} is ${aan(name)}!`, setT, next);
+      }));
+      speak(`Find the ${name}!`);
+    }
+    next();
+  }
+
+  // ---------- Count It ----------
+  // Pick how far to count (1 to 20, 10 is ready to go). Then tap each ball: it lights up and shows its number while the voice says it.
+  // When every ball is counted they all jump, with confetti, and the picker comes back. Keys do nothing here.
+  const BALL_COLORS = ['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#4dabf7', '#9775fa', '#f783ac', '#38d9a9'];
+  function countIt(n) {
+    let timer;
+    const setT = t => { clearTimeout(timer); timer = t; };
+    if (!n) {
+      screen('numbers', h('h2', {}, 'Count It'), h('p', { class: 'sub' }, 'How far do you want to count?'),
+        h('div', { class: 'countpick' }, Array.from({ length: 20 }, (_, i) => h('button', { class: i + 1 === 10 ? 'def' : '', onclick: () => countIt(i + 1) }, String(i + 1)))),
+        h('button', { class: 'countgo', onclick: () => countIt(10) }, 'Count to 10 ▶'));
+      speak('How far do you want to count? Pick a number!');
+      return;
+    }
+    let count = 0;
+    const counter = h('div', { class: 'counter' }, '');
+    const size = n <= 6 ? 'clamp(84px, 24vw, 120px)' : n <= 12 ? 'clamp(64px, 17vw, 100px)' : 'clamp(54px, 15vw, 84px)';
+    const balls = h('div', { class: 'balls', style: `--bs:${size}` }, Array.from({ length: n }, (_, i) => {
+      const b = h('div', { class: 'ball', role: 'button', style: `--c:${BALL_COLORS[i % BALL_COLORS.length]}` }, '');
+      b.addEventListener('pointerdown', e => { e.preventDefault(); tapBall(b); });
+      return b;
+    }));
+    screen('numbers', h('h2', {}, `Count to ${n}`), h('p', { class: 'sub' }, 'Tap each ball to count it'), counter, balls);
+    cleanup = () => clearTimeout(timer);
+    speak(`Let's count to ${n}! Tap each ball.`);
+    function tapBall(b) {
+      if (b.classList.contains('on') || count >= n) return;
+      count++;
+      b.classList.add('on'); b.textContent = count; counter.textContent = count;
+      tone([440 + count * 30], 0.07);
+      if (count < n) { speak(String(count)); return; }
+      speak(String(count), () => {
+        balls.querySelectorAll('.ball').forEach((x, i) => { x.style.animationDelay = `${(i % 5) * 0.08}s`; x.classList.remove('on'); void x.offsetWidth; x.classList.add('on', 'jump'); });
+        yay(); cheer();
+        thenNext(done => speak(`You counted to ${n}!`, () => setTimeout(done, 1200)), 7000, setT, () => countIt());
+      });
+    }
+  }
+
   // ---------- Dot Connect ----------
   // Tap the dots 1, 2, 3... in order to draw a hidden picture, which then comes to life. Typing the next number works too.
   // The numbers sit inside big dots, and fade away when the picture is done. Every picture comes up once before any repeat.
@@ -1333,16 +1618,17 @@
     { name: 'diamond', emoji: '💎', color: '#66d9e8', go: 'grow', pts: [[50, 8], [88, 50], [50, 92], [12, 50]] },
     { name: 'house', emoji: '🏠', color: '#ffa94d', go: 'grow', pts: [[22, 90], [22, 46], [50, 14], [78, 46], [78, 90]] },
     { name: 'star', emoji: '⭐', color: '#ffd43b', go: 'grow', pts: [[50, 6], [76, 88], [6, 36], [94, 36], [24, 88]] },
-    { name: 'heart', emoji: '💖', color: '#f783ac', go: 'grow', pts: [[50, 28], [66, 12], [88, 20], [88, 44], [50, 88], [12, 44], [12, 20], [34, 12]] },
+    // A point written [x, y, cx, cy] is joined to the point before it with a curve that bends toward (cx, cy).
+    // On the first point, the curve is the closing one, from the last point back to the start.
+    { name: 'heart', emoji: '💖', color: '#f783ac', go: 'grow', pts: [[50, 32, 42, 10], [74, 12, 58, 10], [94, 38, 96, 12], [50, 90, 88, 64], [6, 38, 12, 64], [26, 12, 4, 12]] },
     { name: 'fish', emoji: '🐟', color: '#74c0fc', go: 'walk', pts: [[8, 50], [34, 26], [62, 30], [78, 42], [94, 24], [94, 76], [78, 58], [62, 70], [34, 74]] },
-    { name: 'mountain', emoji: '⛰️', color: '#a9e34b', go: 'grow', pts: [[50, 12], [90, 86], [10, 86]] },
     { name: 'crown', emoji: '👑', color: '#ffd43b', go: 'grow', pts: [[10, 80], [10, 30], [30, 55], [50, 20], [70, 55], [90, 30], [90, 80]] },
     { name: 'rocket', emoji: '🚀', color: '#e9ecef', go: 'grow', pts: [[50, 4], [68, 30], [68, 70], [84, 92], [16, 92], [32, 70], [32, 30]] },
     { name: 'sailboat', emoji: '⛵', color: '#4dabf7', go: 'walk', pts: [[50, 6], [80, 58], [96, 62], [78, 90], [22, 90], [6, 62], [50, 62]] },
     { name: 'pine tree', emoji: '🌲', color: '#40c057', go: 'grow', pts: [[50, 6], [78, 48], [62, 48], [86, 84], [14, 84], [38, 48], [22, 48]] },
     { name: 'arrow', emoji: '➡️', color: '#ff8787', go: 'grow', pts: [[10, 40], [55, 40], [55, 18], [92, 50], [55, 82], [55, 60], [10, 60]] },
-    { name: 'cat', emoji: '🐱', color: '#ffc078', go: 'grow', pts: [[20, 90], [12, 40], [14, 8], [40, 26], [60, 26], [86, 8], [88, 40], [80, 90]] },
-    { name: 'butterfly', emoji: '🦋', color: '#b197fc', go: 'fly', pts: [[50, 30], [80, 8], [94, 40], [64, 54], [82, 90], [50, 72], [18, 90], [36, 54], [6, 40], [20, 8]].filter((q, i) => i !== 5) }
+    { name: 'cat', emoji: '🐱', color: '#ffc078', go: 'grow', face: 'cat', pts: [[14, 42, 4, 70], [16, 6], [40, 22], [60, 22, 50, 18], [84, 6], [86, 42], [74, 80, 96, 68], [50, 92, 68, 94], [26, 80, 32, 94]] },
+    { name: 'butterfly', emoji: '🦋', color: '#b197fc', go: 'fly', pts: [[50, 32, 34, 8], [84, 8, 64, 8], [92, 40, 102, 18], [60, 50, 80, 50], [80, 86, 88, 62], [50, 70, 70, 92], [20, 86, 30, 92], [40, 50, 12, 62], [8, 40, 20, 50], [16, 8, -2, 18]] }
   ];
   function aliveEl(emoji, kind) { const el = h('div', { class: 'alive ' + kind }, emoji); document.body.append(el); setTimeout(() => el.remove(), 3400); }
   function dotConnect() {
@@ -1353,10 +1639,16 @@
       const pic = nextPic();
       const pts = pic.pts;
       let at = 0;   // how many dots are joined so far
-      const poly = pts.map(q => q.join(',')).join(' ');
+      // the path through the first k dots (k = pts.length + 1 closes it), with curves where a dot asks for one
+      const seg = q => q.length > 2 ? `Q${q[2]},${q[3]} ${q[0]},${q[1]}` : `L${q[0]},${q[1]}`;
+      const pathTo = k => `M${pts[0][0]},${pts[0][1]} ` + pts.slice(1, Math.min(k, pts.length)).map(seg).join(' ') + (k > pts.length ? ' ' + seg(pts[0]) + ' Z' : '');
+      const FACES = { cat: `<g class="face"><circle cx="36" cy="50" r="5" fill="#3b2f63"/><circle cx="64" cy="50" r="5" fill="#3b2f63"/>
+        <path d="M46 62 L54 62 L50 67 Z" fill="#e64980"/><path d="M50 67 Q44 74 40 70 M50 67 Q56 74 60 70" stroke="#3b2f63" stroke-width="1.6" fill="none"/>
+        <path d="M30 64 L12 60 M30 68 L12 70 M70 64 L88 60 M70 68 L88 70" stroke="#3b2f63" stroke-width="1.4"/></g>` };
       const board = h('div', { html: `<svg class="dotboard" viewBox="-10 -10 120 120">
-        <polygon class="shape" points="${poly}" fill="${pic.color}"/>
-        <polyline class="line" points="${pts[0].join(',')}"/>
+        <path class="shape" d="${pathTo(pts.length + 1)}" fill="${pic.color}"/>
+        ${pic.face ? FACES[pic.face] : ''}
+        <path class="line" d="${pathTo(1)}"/>
         ${pts.map((q, i) => `<circle class="dot d${i}" cx="${q[0]}" cy="${q[1]}" r="7.5"/><text class="num" x="${q[0]}" y="${q[1] + 3.6}" text-anchor="middle">${i + 1}</text>`).join('')}</svg>` }).firstChild;
       const reveal = h('div', { class: 'dotreveal' });
       screen('numbers', h('h2', {}, 'Dot Connect'), h('p', { class: 'sub' }, 'Tap the dots: 1, 2, 3…'), board, reveal);
@@ -1367,13 +1659,14 @@
         if (at >= pts.length || i < at) return;
         if (i !== at) { if (tapped) { softX(dotEl(i)); nudge.miss(); } return; }
         dotEl(i).classList.add('on'); at++;
-        line.setAttribute('points', pts.slice(0, at).map(q => q.join(',')).join(' ') + (at === pts.length ? ' ' + pts[0].join(',') : ''));
-        speak(NUM_WORDS[at]); tone([440 + at * 70], 0.08);
+        line.setAttribute('d', pathTo(at === pts.length ? at + 1 : at));
+        tone([440 + at * 70], 0.08);
+        if (at < pts.length) speak(at <= 10 ? NUM_WORDS[at] || 'ten' : String(at));   // count along, but not the last dot, so the number isn't tied to the picture
         if (at < pts.length) { nudge.step(8000); return; }
         nudge.stop();
         board.classList.add('done'); yay(); cheer();
         setTimeout(() => { reveal.innerHTML = ''; reveal.append(h('span', {}, pic.emoji)); aliveEl(pic.emoji, pic.go); }, 500);
-        thenNext(done => setTimeout(() => speak(`${aan(pic.name)}!`, () => setTimeout(done, 1500)), 700), 9000, setT, next);
+        thenNext(done => setTimeout(() => speak(`You made ${aan(pic.name)}!`, () => setTimeout(done, 1500)), 700), 9000, setT, next);
       };
       // A tap goes to the nearest dot, if it's close enough, so big fingers on small screens still hit the right one.
       board.addEventListener('pointerdown', e => {
