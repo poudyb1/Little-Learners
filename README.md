@@ -4,11 +4,11 @@ A free browser game for young kids to learn ABCs, numbers 0 to 9, animals and th
 
 **Play it:** https://poudyb1.github.io/Little-Learners/
 
-- Each topic has cards to tap and hear, plus a Quiz and a Fishing game (fish swim by with letters, numbers, shapes or colors; catch the one you hear). Animals has Animal Homes instead: a big animal makes its sound and the kid drags or taps it to its home (farm, house, pond, tree, jungle, ocean, ice or beehive). Each round picks the home first, so every home is the answer about equally often. Tapping an animal card shows it at its home. Right answers get confetti; there are no scores or stars.
+- Each topic has cards to tap and hear, plus a Quiz and a Fishing game (fish swim by with letters, numbers or colors; catch the one you hear). Numbers also has Count It (pick a number up to 20, then tap each ball to count it). Shapes has Shape Sorter (drag blocks into matching holes) and Shape Hunt (find the circle, square and more in a room) instead of Fishing. Animals has Animal Homes instead: a big animal makes its sound and the kid drags or taps it to its home (farm, house, pond, tree, jungle, ocean, ice or beehive). Each round picks the home first, so every home is the answer about equally often. Tapping an animal card shows it at its home. Right answers get confetti; there are no scores or stars.
 - Works on phones, tablets and computers. Turn the sound on.
 - One file, `index.html`, plus animal sounds in `sounds/`. No installs or build step.
 - Spelling has Build-a-Word (tap letter bubbles; letters that can't make a word pop away), Read It and Quiz, with 80 three-letter picture words.
-- More games: Mix Colors (drag two of five paints into a bowl: red, yellow, blue, white and black, for 10 named mixes), Shape Builder (fit shapes into an outline to build a house, rocket and more) and Dot Connect (tap 1, 2, 3 to draw one of 13 pictures; every picture comes up once before any repeats).
+- More games: Mix Colors (drag two of five paints into a bowl: red, yellow, blue, white and black, for 10 named mixes), Shape Builder (fit shapes into an outline to build a tree, ice cream, house, car, rocket, boat, fish, sun or snowman) and Dot Connect (tap 1, 2, 3 to draw one of 12 pictures, some with curves; every picture comes up once before any repeats).
 - Difficulty adjusts quietly as kids play; no scores are shown.
 
 ## Sound credits
