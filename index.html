@@ -1247,7 +1247,7 @@
   soundBtn.addEventListener('click', () => {
     soundOn = !soundOn; localStorage.setItem('ll_sound', soundOn ? 'on' : 'off');
     soundBtn.textContent = soundOn ? '🔊' : '🔇';
-    if (!soundOn) hush(); else { wakeAudio(); speak('Sound on!'); }
+    if (!soundOn) hush(); else wakeAudio();
   });
   // Phones pause audio after a call, the screen locking or switching apps. Wake it up on every tap, and when the page comes back.
   function wakeAudio() {
