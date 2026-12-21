@@ -1287,7 +1287,8 @@
         removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
         el.style.opacity = '';
         if (!ghost) { if (ev.type === 'pointerup' && onTap) onTap(); return; }
-        if (ev.type === 'pointerup' && onDrop(ev.clientX, ev.clientY)) { ghost.remove(); return; }
+        const gr = ghost.getBoundingClientRect();   // where the dragged copy's middle is (it can be off from the finger)
+        if (ev.type === 'pointerup' && onDrop(ev.clientX, ev.clientY, gr.left + gr.width / 2, gr.top + gr.height / 2)) { ghost.remove(); return; }
         ghost.style.transition = 'transform .3s'; ghost.style.transform = ''; setTimeout(() => ghost.remove(), 300);
       };
       addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
@@ -1412,8 +1413,8 @@
   // Pictures are drawn on a 100 x 100 board: r = rectangle, c = circle, t = triangle.
   const BUILDS = [
     { name: 'tree', go: 'bounce', parts: [['r', 43, 58, 14, 36, '#a0522d'], ['c', 31, 46, 17, '#37b24d'], ['c', 69, 46, 17, '#37b24d'], ['c', 50, 30, 22, '#40c057']] },
-    { name: 'ice cream', go: 'bounce', parts: [['t', [[30, 54], [70, 54], [50, 98]], '#f59f00'], ['c', 50, 38, 20, '#f783ac'],
-        ['c', 35, 54, 8, '#faa2c1'], ['c', 50, 57, 8, '#faa2c1'], ['c', 65, 54, 8, '#faa2c1'], ['c', 50, 13, 6, '#e03131']] },
+    { name: 'ice cream', go: 'bounce', parts: [['t', [[30, 56], [70, 56], [50, 98]], '#f59f00'], ['c', 50, 44, 19, '#f783ac'],
+        ['c', 50, 19, 14, '#8d5524'], ['c', 50, 4, 5, '#e03131']] },   // cone, strawberry scoop, chocolate scoop, cherry
     { name: 'house', go: 'bounce', parts: [['r', 22, 48, 56, 44, '#ff922b'], ['t', [[14, 50], [86, 50], [50, 14]], '#e03131'], ['r', 43, 64, 14, 28, '#7048e8']] },
     { name: 'car', go: 'go-side', parts: [['r', 30, 30, 40, 22, '#74c0fc'], ['r', 10, 50, 80, 24, '#e03131'], ['c', 30, 76, 11, '#495057'], ['c', 70, 76, 11, '#495057']] },
     { name: 'rocket', go: 'go-up', parts: [['r', 38, 30, 24, 50, '#dee2e6'], ['t', [[38, 30], [62, 30], [50, 4]], '#e03131'],
@@ -1454,29 +1455,35 @@
         const b = partBox(p), pad = 3;
         const el = h('div', { class: 'piece', html: `<svg viewBox="${b.x - pad} ${b.y - pad} ${b.w + pad * 2} ${b.h + pad * 2}" width="${(b.w + pad * 2) * scale}" height="${(b.h + pad * 2) * scale}" style="stroke:#3b2f63;stroke-width:1.6">${partSvg(p, '', p[p.length - 1])}</svg>` });
         const piece = { p, key: partKey(p), el, placed: false };
-        dragOrTap(el, () => { speak(partName(p)); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }, (x, y) => drop(piece, x, y));
+        dragOrTap(el, () => { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }, (x, y, gx, gy) => drop(piece, x, y, gx, gy));
         tray.append(el);
         return piece;
       });
-      const nudge = nudger(() => { const left = pieces.filter(q => !q.placed); return left.length ? left[0].el : null; }, 10000);
-      function drop(piece, x, y) {
-        // which empty spot is it over? prefer one it fits
-        const over = spots.filter(s => !s.filled && inside(board.querySelector('.s' + spots.indexOf(s)), x, y, 14));
-        const fit = over.find(s => s.key === piece.key);
+      let missed = false;   // no stuck-glow in Shape Builder (Bimo found it unhelpful here)
+      function drop(piece, x, y, gx = x, gy = y) {
+        // Forgiving: the nearest empty spot of the same shape wins if the piece (or the finger) is anywhere on or near it.
+        const slotEl = sp => board.querySelector('.s' + spots.indexOf(sp));
+        const near = sp => { const r = slotEl(sp).getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+          const d = Math.min(Math.hypot(gx - cx, gy - cy), Math.hypot(x - cx, y - cy));
+          return { sp, d, ok: d < Math.max(r.width, r.height) * 0.75 + 30 || inside(slotEl(sp), gx, gy, 24) || inside(slotEl(sp), x, y, 24) }; };
+        const cands = spots.filter(sp => !sp.filled).map(near).filter(c => c.ok).sort((a, b) => a.d - b.d);
+        const fitC = cands.find(c => c.sp.key === piece.key);
+        const fit = fitC && fitC.sp, over = cands.map(c => c.sp);
         if (fit) {
           fit.filled = true; piece.placed = true;
           const shapeEl = board.querySelector('.s' + spots.indexOf(fit));
           shapeEl.style.fill = fit.p[fit.p.length - 1]; shapeEl.classList.add('filled');
-          piece.el.remove(); tone([700], 0.08); speak(partName(fit.p));
+          piece.el.remove(); tone([700], 0.08);
           if (spots.every(s => s.filled)) {
-            nudge.stop(); yay(); cheer();
-            if (!nudge.helped) adjustSkill('build', true);
+            yay(); cheer();
+            if (!missed) adjustSkill('build', true);
             setTimeout(() => board.classList.add(pic.go), 600);
-            thenNext(done => speak(`You built ${/^[aeiou]/.test(pic.name) ? 'an' : 'a'} ${pic.name}!`, () => setTimeout(done, 1600)), 9000, setT, next);
-          } else nudge.step(10000);
+            // say the last shape's name first, then what was made
+            thenNext(done => speak(partName(fit.p), () => speak(`You made ${/^[aeiou]/.test(pic.name) ? 'an' : 'a'} ${pic.name}!`, () => setTimeout(done, 1600))), 11000, setT, next);
+          } else speak(partName(fit.p));
           return true;
         }
-        if (over.length) { softX(board.querySelector('.s' + spots.indexOf(over[0]))); nudge.miss(); }
+        if (over.length) { softX(board.querySelector('.s' + spots.indexOf(over[0]))); missed = true; }
         return false;
       }
       speak(`Let's build ${/^[aeiou]/.test(pic.name) ? 'an' : 'a'} ${pic.name}!`);
