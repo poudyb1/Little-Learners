@@ -1,8 +1,10 @@
 # Little Learners
 
-A free browser game for young kids to learn ABCs, numbers 0 to 9, animals and their sounds, shapes, colors and spelling.
+A free browser game for young kids to learn ABCs, numbers and counting, animals and their sounds, shapes, colors and spelling.
 
 **Play it:** https://poudyb1.github.io/Little-Learners/
+
+**Put it on a phone or tablet:** open the link, then use *Add to Home Screen* (Safari: the Share button; Chrome: the ⋮ menu). It gets its own icon and opens full screen. It still needs the internet to play.
 
 - Each topic has cards to tap and hear, plus a Quiz and a Fishing game (fish swim by with letters, numbers or colors; catch the one you hear). Numbers also has Count It (pick a number up to 20, then tap each ball to count it). Shapes has Shape Sorter (drag blocks into matching holes) and Shape Hunt (find the circle, square and more in a room) instead of Fishing. Animals has Animal Homes instead: a big animal makes its sound and the kid drags or taps it to its home (farm, house, pond, tree, jungle, ocean, ice or beehive). Each round picks the home first, so every home is the answer about equally often. Tapping an animal card shows it at its home. Right answers get confetti; there are no scores or stars.
 - Works on phones, tablets and computers. Turn the sound on.
