@@ -739,7 +739,7 @@
       catchAsk: it => ({ q: `Catch the letter ${it.letter}`, say: `Catch the letter ${ln(it.letter)}!` })
     },
     numbers: {
-      title: 'Learn Numbers', desc: 'Numbers 0 to 9', pics: ['1️⃣','2️⃣','3️⃣'], color: '#4dabf7', items: NUMBERS,
+      title: 'Learn Numbers', desc: 'Learn, count & play', pics: ['1️⃣','2️⃣','3️⃣'], color: '#4dabf7', items: NUMBERS,
       hint: 'Tap a number, or type one on the keyboard',
       learnCard: it => [h('div', { class: 'letter' }, String(it.n)), h('div', { class: 'dots' }, it.n ? it.emoji.repeat(it.n) : ' ')],
       learnSpeak: it => it.word,
