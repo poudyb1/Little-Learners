@@ -235,10 +235,14 @@
   @keyframes swirl { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-6deg) scale(1.05); } 75% { transform: rotate(6deg) scale(1.05); } }
   .mixsay { text-align: center; font-size: clamp(26px, 7vw, 40px); font-weight: bold; min-height: 1.4em; margin-top: 4px; }
   .mixsay .dot { display: inline-block; width: .8em; height: .8em; border-radius: 50%; border: 3px solid var(--ink); vertical-align: -0.1em; margin: 0 .15em; }
-  .shelf { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; min-height: 56px; margin-top: 14px; }
-  .shelf .paint.small { width: 56px; height: 56px; animation: popin .4s; }
-  .shelf .paint.small svg { width: 100%; height: 100%; }
-  .shelftitle { text-align: center; font-weight: bold; font-size: clamp(18px, 4.5vw, 24px); margin: 10px 0 0; min-height: 1em; }
+  .paint.new { animation: newpaint 1.2s ease-out; }
+  @keyframes newpaint { 0% { transform: scale(0); } 40% { transform: scale(1.3); } 60% { transform: scale(.95); } 100% { transform: scale(1); } }
+  .pourcup { position: fixed; z-index: 15; pointer-events: none; transition: transform .42s ease-in-out; transform-origin: 70% 30%; }
+  .pourcup svg { width: 100%; height: 100%; display: block; }
+  .pourstream { position: fixed; z-index: 14; width: 14px; border-radius: 7px; pointer-events: none; transform-origin: top; animation: streamin .25s ease-out;
+                box-shadow: inset -3px 0 0 rgba(0,0,0,.12); transition: transform .3s ease-in; }
+  .pourstream.done { transform-origin: bottom; transform: scaleY(0); }
+  @keyframes streamin { from { transform: scaleY(0); } }
 
   /* Shape Builder */
   .board { display: block; margin: 0 auto; width: clamp(240px, 70vw, 360px); height: auto; overflow: visible; }
@@ -292,6 +296,26 @@
   @keyframes huntglow { 0%,100% { filter: drop-shadow(0 0 0 rgba(255,214,0,0)); } 50% { filter: drop-shadow(0 0 7px #ffd400) drop-shadow(0 0 3px #ffd400); } }
   .hunt .obj.found { animation: huntfound .5s ease-in-out 3; filter: drop-shadow(0 0 6px #ffd400); }
   @keyframes huntfound { 50% { transform: scale(1.15); } }
+  /* Feed the Animals */
+  .feedpick { display: flex; justify-content: center; align-items: flex-end; gap: 6px; margin: 4px 0; }
+  .feedfood { font-size: clamp(40px, 10vw, 60px); animation: floaty 2.4s ease-in-out infinite; }
+  .feedstage { position: relative; display: flex; flex-direction: column; align-items: center; margin: 0 auto 8px; width: fit-content; }
+  .feedask { background: #fff; border: 3px solid var(--ink); border-radius: 22px; padding: 4px 16px; font: bold clamp(20px, 5vw, 28px) "Baloo 2", "Comic Sans MS", sans-serif; margin-bottom: 6px; position: relative; }
+  .feedask::after { content: ""; position: absolute; left: 50%; bottom: -12px; margin-left: -8px; border: 8px solid transparent; border-top-color: var(--ink); }
+  .feedanimal { width: clamp(150px, 26vh, 260px); height: clamp(150px, 26vh, 260px); font-size: clamp(120px, 21vh, 210px); line-height: 1; display: flex; align-items: center; justify-content: center; }
+  .feedanimal.small { width: clamp(110px, 18vh, 170px); height: clamp(110px, 18vh, 170px); font-size: clamp(90px, 15vh, 140px); }
+  .feedanimal.chomp { animation: chomp .35s ease-in-out; }
+  .feedanimal.dance { animation: dance .5s ease-in-out 5; }
+  .feedanimal.burp { animation: burp .6s ease-in-out; }
+  @keyframes chomp { 30% { transform: scale(1.12, .88); } 60% { transform: scale(.94, 1.06); } }
+  @keyframes dance { 25% { transform: rotate(-12deg) translateY(-14px); } 75% { transform: rotate(12deg) translateY(-14px); } }
+  @keyframes burp { 20% { transform: scale(1.25); } 40% { transform: scale(.9) rotate(-6deg); } 60% { transform: scale(1.08) rotate(6deg); } }
+  .feedcount { position: absolute; left: 100%; top: 40%; margin-left: 4px; color: #f76707; text-shadow: 3px 3px 0 #fff; }
+  .feedcount.pop { animation: cardpop .35s; }
+  .foodpile { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(6px, 2vw, 14px); max-width: 680px; margin: 0 auto; }
+  .food { font-size: calc(var(--fs) * .8); width: var(--fs); height: var(--fs); line-height: var(--fs); text-align: center; cursor: grab; touch-action: none;
+          background: rgba(255,255,255,.6); border-radius: 50%; }
+  .foodfly { position: fixed; z-index: 20; pointer-events: none; line-height: 1; transition: transform .4s ease-in, opacity .4s; }
   /* Count It */
   .countpick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; max-width: 460px; margin: 10px auto; }
   .countpick button { font: bold clamp(24px, 6.5vw, 34px) "Baloo 2", "Comic Sans MS", sans-serif; color: var(--ink); background: #fff; border: 4px solid var(--ink);
@@ -332,6 +356,14 @@
   .rodsvg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 2; }
   .rodsvg .bob { animation: bobfloat 1.6s ease-in-out infinite; transform-box: fill-box; }
   @keyframes bobfloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
+  .rodsvg .bob.nibble { animation: bobnib .3s ease-in-out 3; }
+  .rodsvg .bob.dunk { animation: bobdunk .5s ease-in-out infinite; }
+  @keyframes bobnib { 50% { transform: translateY(6px); } }
+  @keyframes bobdunk { 0%,100% { transform: translateY(10px); } 50% { transform: translateY(16px); } }
+  .splash { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border: 3px solid rgba(255,255,255,.9); border-radius: 50%;
+            pointer-events: none; animation: splash .8s ease-out forwards; z-index: 1; }
+  .splash.big { border-width: 5px; animation-duration: .9s; }
+  @keyframes splash { to { transform: scale(5, 2.2); opacity: 0; } }
   .sea::after { content: "🌿 🪸 🌿 🐚 🌿 🪸 🌿"; position: absolute; bottom: 0; left: 0; right: 0; text-align: center; font-size: 34px; letter-spacing: 18px; pointer-events: none; }
   .fish { position: absolute; left: 0; top: 0; display: flex; align-items: center; cursor: pointer; will-change: transform; }
   .fish .fe { display: inline-block; line-height: 1; }
@@ -867,7 +899,7 @@
       h('p', { class: 'sub' }, t.hint),
       h('div', { class: 'playbar' },
         h('button', { class: 'playbtn', style: `background:${t.color}`, onclick: () => t.quiz ? t.quiz() : quiz(key) }, '🎮 Quiz'),
-        key === 'numbers' ? h('button', { class: 'playbtn', style: 'background:#7950f2', onclick: () => countIt() }, '🔢 Count It') : '',
+        key === 'numbers' ? h('button', { class: 'playbtn', style: 'background:#7950f2', onclick: () => feedAnimals() }, '🍌 Feed the Animals') : '',
         key === 'animals'
           ? h('button', { class: 'playbtn', style: 'background:#ff6b9a', onclick: () => animalHomes() }, '🏡 Animal Homes')
           : key === 'shapes'
@@ -952,8 +984,8 @@
   }
 
   // Fishing: fish swim by, each carrying a letter, number, shape, animal or color in a bubble.
-  // The child taps the fish with the one they hear ("Catch the B!"). Tapping is how you catch; keys do nothing here.
-  // The hidden level sets how many fish swim and how fast.
+  // The child casts by tapping the water (or a fish); the nearest fish swims over and nibbles. The one they heard
+  // ("Catch the B!") bites, and a tap reels it in. Keys do nothing here. The hidden level sets how many fish swim; speed never changes.
   const FISH = ['🐟', '🐠', '🐡', '🐟', '🐠'];
   function catchGame(key) {
     startEasy(key);
@@ -982,9 +1014,10 @@
       const kid = h('div', { class: 'angler' }, '🧒');
       const rod = h('div', { html: `<svg class="rodsvg"><path class="rod" d="M44 40 Q ${tip.x * 0.6} ${tip.y + 4} ${tip.x} ${tip.y}" stroke="#8d5524" stroke-width="5" stroke-linecap="round" fill="none"/>
         <line class="fline" x1="${tip.x}" y1="${tip.y}" x2="${tip.x}" y2="${water}" stroke="#495057" stroke-width="1.8"/>
-        <g class="bob"><circle cx="${tip.x}" cy="${water + 2}" r="7" fill="#fff" stroke="#3b2f63" stroke-width="2"/><path d="M${tip.x - 7} ${water + 2} a7 7 0 0 1 14 0z" fill="#fa5252"/></g></svg>` }).firstChild;
+        <g><g class="bob"><circle cx="${tip.x}" cy="${water + 2}" r="9" fill="#fff" stroke="#3b2f63" stroke-width="2"/><path d="M${tip.x - 9} ${water + 2} a9 9 0 0 1 18 0z" fill="#fa5252"/></g></g></svg>` }).firstChild;
       sea.append(h('div', { class: 'dock' }), kid, rod);
       const rodPath = rod.querySelector('.rod'), fline = rod.querySelector('.fline'), bob = rod.querySelector('.bob');
+      let bx = tip.x, by = water;   // where the bobber floats
       // Reel in a caught fish: the line drops onto it, then pulls it up out of the water to the rod.
       const reel = f => {
         const fw = f.el.offsetWidth, fh = f.el.offsetHeight, sx = f.x, sy = f.cy;
@@ -1004,14 +1037,14 @@
           const tx = tip.x, ty = tip.y + bend;
           rodPath.setAttribute('d', `M44 40 Q ${tip.x * 0.6} ${tip.y + 4 + bend * 0.4} ${tx} ${ty}`);
           fline.setAttribute('x1', tx); fline.setAttribute('y1', ty);
-          fline.setAttribute('x2', tx + (hx - tx) * lk); fline.setAttribute('y2', water + (hy - water) * lk);
+          fline.setAttribute('x2', bx + (hx - bx) * lk); fline.setAttribute('y2', by + (hy - by) * lk);
           if (t > 1900) f.el.style.opacity = Math.max(0, 1 - (t - 1900) / 500);
           if (t < 2400) requestAnimationFrame(anim);
         };
         requestAnimationFrame(anim);
       };
       const badge = Math.round(size * 0.56);
-      let locked = false, missed = false, targetEl;
+      let locked = false, missed = false, targetEl, busy = null, castN = 0;
       const fish = items.map((o, i) => {
         const dir = Math.random() < 0.5 ? -1 : 1;
         const f = { o, dir, x: Math.random() * (W - size), y: TOP + (H - TOP - size) * (i + 0.5) / items.length, ph: Math.random() * 6, v: speed * (0.9 + Math.random() * 0.2) };
@@ -1028,20 +1061,62 @@
             h('span', { class: 'fl', style: `width:${badge}px;height:${badge}px;font-size:${Math.round(badge * 0.6)}px` }, inner));
         }
         if (o.id === it.id) targetEl = f.el;
-        f.el.addEventListener('pointerdown', e => {
-          e.preventDefault();
-          if (locked) return;
-          if (o.id === it.id) {
-            locked = true; nudge.stop(); f.caught = true; f.el.classList.add('caught');
-            reel(f);
-            if (!missed && !nudge.helped) adjustSkill(key, true);
-            yay(); cheer();
-            if (t.cheerPlay) thenNext(done => t.cheerPlay(it, done), 9000, setT, next);
-            else sayThenNext(t.after(it), setT, next);
-          } else { if (!missed) adjustSkill(key, false); missed = true; softX(f.el); nudge.miss(); }
-        });
         sea.append(f.el);
         return f;
+      });
+      const face = f => f.el.querySelector('.fe').style.transform = `scaleX(${t.fishBody ? f.dir : -f.dir})`;
+      // Cast and reel: the kid taps the water to cast. The fish nearest the bobber swims over and nibbles.
+      // The right one bites (the bobber dunks with a splash) and the next tap reels it in; a wrong one sniffs and swims off.
+      const splash = (x, y, big) => { const s = h('div', { class: 'splash' + (big ? ' big' : ''), style: `left:${x}px;top:${y}px` }); sea.append(s); setTimeout(() => s.remove(), 900); };
+      const moveBob = (x, y) => { bob.parentNode.setAttribute('transform', `translate(${x - tip.x} ${y - water - 2})`); fline.setAttribute('x2', x); fline.setAttribute('y2', y); };
+      const cast = (px, py) => {
+        const n = ++castN, x0 = bx, y0 = by, x1 = Math.max(16, Math.min(W - 16, px)), y1 = Math.max(water + 24, Math.min(H + 20, py)), t0 = performance.now();
+        bob.classList.remove('dunk', 'nibble'); tone([520, 380], 0.05);
+        const fly = now => {
+          if (gen !== screenGen || n !== castN) return;
+          const k = Math.min(1, (now - t0) / 450), e = k * (2 - k);
+          moveBob(x0 + (x1 - x0) * e, y0 + (y1 - y0) * e - Math.sin(k * Math.PI) * 60);
+          if (k < 1) return requestAnimationFrame(fly);
+          bx = x1; by = y1; splash(bx, by); tone([300], 0.05);
+          // the nearest fish (by its mouth) comes over for a nibble
+          const mouth = f => [f.x + f.w / 2 + f.dir * f.w * 0.43, f.cy + size / 2];
+          const near = fish.filter(f => !f.caught).map(f => ({ f, d: Math.hypot(mouth(f)[0] - bx, mouth(f)[1] - by) })).sort((a, b) => a.d - b.d)[0];
+          if (near && near.d < size * 2.6) { busy = near.f; near.f.mode = 'come'; }
+        };
+        requestAnimationFrame(fly);
+      };
+      const bite = f => {
+        locked = true; nudge.stop(); f.mode = 'hooked';
+        bob.classList.remove('nibble'); bob.classList.add('dunk'); splash(bx, by, true); tone([260, 200], 0.09);
+        if (!missed && !nudge.helped) adjustSkill(key, true);
+        const auto = setTimeout(() => reelIn(f), 4000);   // if no one taps, it reels in by itself
+        hooked = () => { clearTimeout(auto); reelIn(f); };
+      };
+      let hooked = null;
+      const reelIn = f => {
+        if (f.caught) return; hooked = null;
+        f.caught = true; f.el.classList.add('caught'); f.x = f.x; reel(f);
+        yay(); cheer();
+        if (t.cheerPlay) thenNext(done => t.cheerPlay(it, done), 9000, setT, next);
+        else sayThenNext(t.after(it), setT, next);
+      };
+      const sniff = f => {
+        f.mode = 'nibble';
+        bob.classList.add('nibble');
+        setTimeout(() => {
+          if (gen !== screenGen) return;
+          bob.classList.remove('nibble');
+          if (f.o.id === it.id) return bite(f);
+          if (!missed) adjustSkill(key, false); missed = true; softX(f.el); nudge.miss();
+          f.dir = bx > f.x + f.w / 2 ? -1 : 1; face(f); f.mode = null; f.y = f.cy; busy = null;   // swims away
+        }, 900);
+      };
+      sea.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        if (hooked) return hooked();
+        if (locked || busy) return;
+        const r = sea.getBoundingClientRect();
+        cast(e.clientX - r.left - 4, e.clientY - r.top - 4);
       });
       const nudge = nudger(() => targetEl, 10000);
       let last = performance.now();
@@ -1050,13 +1125,23 @@
         const dt = Math.min(0.05, (now - last) / 1000); last = now;
         for (const f of fish) {
           if (f.caught) continue;
-          f.x += f.dir * f.v * dt; f.ph += dt;
-          // bounce off the sides and turn around, instead of vanishing and coming back on the other side
-          if ((f.x > W - f.w && f.dir > 0) || (f.x < 0 && f.dir < 0)) {
-            f.dir = -f.dir; f.x = Math.max(0, Math.min(W - f.w, f.x));
-            f.el.querySelector('.fe').style.transform = `scaleX(${t.fishBody ? f.dir : -f.dir})`;
+          f.ph += dt;
+          if (f.mode === 'come') {
+            // swim to the bobber, mouth first
+            f.dir = bx >= f.x + f.w / 2 ? 1 : -1; face(f);
+            const gx = bx - f.w / 2 - f.dir * f.w * 0.43, gy = by - size / 2, d = Math.hypot(gx - f.x, gy - f.cy), sp = speed * 2.4 * dt;
+            if (d <= sp) { f.x = gx; f.cy = gy; sniff(f); }
+            else { f.x += (gx - f.x) / d * sp; f.cy += (gy - f.cy) / d * sp; }
+          } else if (f.mode === 'nibble' || f.mode === 'hooked') {
+            f.el.style.transform = `translate(${f.x + Math.sin(f.ph * (f.mode === 'hooked' ? 40 : 14)) * 3}px, ${f.cy}px)`;
+            continue;
+          } else {
+            f.x += f.dir * f.v * dt;
+            // bounce off the sides and turn around, instead of vanishing and coming back on the other side
+            if ((f.x > W - f.w && f.dir > 0) || (f.x < 0 && f.dir < 0)) { f.dir = -f.dir; f.x = Math.max(0, Math.min(W - f.w, f.x)); face(f); }
+            f.y += (Math.max(TOP, Math.min(H - size, f.y)) - f.y) * dt;
+            f.cy = f.y + Math.sin(f.ph * 2) * 8;
           }
-          f.cy = f.y + Math.sin(f.ph * 2) * 8;
           f.el.style.transform = `translate(${f.x}px, ${f.cy}px)`;
         }
         raf = requestAnimationFrame(step);
@@ -1315,58 +1400,58 @@
 
   // ---------- Color Mixing ----------
   // Drag (or tap) two paints into the bowl to see what color they make. Nothing to get right or wrong: it's for exploring.
-  const PAINTS = [['Red', '#e03131'], ['Yellow', '#fcc419'], ['Blue', '#1c7ed6'], ['White', '#ffffff'], ['Black', '#212529']].map(([name, hex]) => ({ name, hex }));
-  const MIXES = {
-    'Red+Yellow': ['orange', '#fd7e14'], 'Blue+Yellow': ['green', '#2f9e44'], 'Blue+Red': ['purple', '#9c36b5'],
-    'Red+White': ['pink', '#f783ac'], 'Blue+White': ['light blue', '#74c0fc'], 'White+Yellow': ['light yellow', '#ffec99'],
-    'Black+Red': ['dark red', '#7a1f1f'], 'Black+Yellow': ['olive green', '#6b6b1e'], 'Black+Blue': ['dark blue', '#173a6b'], 'Black+White': ['gray', '#868e96']
-  };
+  // Every color is kept as a recipe of the five paints (how much red, yellow, blue, white and black is in it), and two
+  // colors mix by putting equal amounts of each together, the way real paint does. So a made color always mixes
+  // with others the same way its paints would: orange + blue is still brown, green + white is light green.
+  const PAINTS = [['Red', '#e03131', { R: 1 }], ['Yellow', '#fcc419', { Y: 1 }], ['Blue', '#1c7ed6', { B: 1 }], ['White', '#ffffff', { W: 1 }], ['Black', '#212529', { K: 1 }]]
+    .map(([name, hex, parts]) => ({ name, hex, parts }));
   const BOWL_SVG = fill => `<svg viewBox="0 0 200 130"><ellipse cx="100" cy="34" rx="92" ry="22" fill="#fff" stroke="#3b2f63" stroke-width="5"/>
     <ellipse class="paintpool" cx="100" cy="36" rx="80" ry="16" fill="${fill}"/>
     <path d="M8 34 C14 100 52 124 100 124 C148 124 186 100 192 34 C186 52 150 58 100 58 C50 58 14 52 8 34Z" fill="#ffd8a8" stroke="#3b2f63" stroke-width="5"/></svg>`;
-  // Mixing a made color with another (not in MIXES): work in hue / lightness, the way kids see paint behave.
-  // White makes it lighter, black makes it darker, colors far apart on the wheel turn brown, close ones blend.
-  const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
-  function toHsl(hex) {
-    const [r, g, b] = rgb(hex), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
-    if (!d) return [0, 0, l];
-    const s = d / (1 - Math.abs(2 * l - 1));
-    const hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
-    return [(hh * 60 + 360) % 360, s, l];
-  }
-  function fromHsl(hh, s, l) {
-    const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((hh / 60) % 2 - 1)), m = l - c / 2;
-    const [r, g, b] = hh < 60 ? [c, x, 0] : hh < 120 ? [x, c, 0] : hh < 180 ? [0, c, x] : hh < 240 ? [0, x, c] : hh < 300 ? [x, 0, c] : [c, 0, x];
-    return '#' + [r, g, b].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
-  }
-  // Paint mixes on the red-yellow-blue wheel (blue + yellow = green), so hues are moved onto that wheel to mix them.
-  const RGB_H = [0, 30, 60, 120, 240, 280, 360], RYB_H = [0, 60, 120, 180, 240, 300, 360];
-  const remap = (hh, from, to) => { for (let i = 1; i < from.length; i++) if (hh <= from[i]) return to[i - 1] + (hh - from[i - 1]) / (from[i] - from[i - 1]) * (to[i] - to[i - 1]); return hh; };
-  const hueName = hh => hh < 15 || hh >= 345 ? 'red' : hh < 45 ? 'orange' : hh < 70 ? 'yellow' : hh < 170 ? 'green' : hh < 250 ? 'blue' : hh < 300 ? 'purple' : 'pink';
-  function nameOf(hh, s, l) {
-    if (s < 0.15) return l > 0.9 ? 'white' : l < 0.15 ? 'black' : l > 0.7 ? 'light gray' : l < 0.35 ? 'dark gray' : 'gray';
-    const base = hueName(hh);
-    if (base === 'pink') return l < 0.35 ? 'dark pink' : 'pink';
-    return (l > 0.72 ? 'light ' : l < 0.36 ? 'dark ' : '') + base;
-  }
-  function mixOf(a, b) {
-    if (a.name === b.name) return [a.name.toLowerCase(), a.hex];
-    const key = [a.name, b.name].sort().join('+');
-    if (MIXES[key]) return MIXES[key];
-    const A = toHsl(a.hex), B = toHsl(b.hex);
-    const gray = c => c[1] < 0.15;
-    let hh, s, l;
-    if (gray(A) || gray(B)) {   // white, black or gray: same color, lighter or darker
-      const [c, g] = gray(A) && !gray(B) ? [B, A] : gray(B) && !gray(A) ? [A, B] : [A, B];
-      hh = c[0]; s = gray(c) ? 0 : c[1] * 0.85; l = (c[1] < 0.15 ? (A[2] + B[2]) / 2 : c[2] * 0.5 + g[2] * 0.5);
-    } else {
-      const ha = remap(A[0], RGB_H, RYB_H), hb = remap(B[0], RGB_H, RYB_H);
-      let d = Math.abs(ha - hb); d = Math.min(d, 360 - d);
-      if (d > 140) return ['brown', '#8b5a2b'];   // opposite colors (red + green, blue + orange, yellow + purple) make brown, like real paint
-      const x = Math.cos(ha * Math.PI / 180) + Math.cos(hb * Math.PI / 180), y = Math.sin(ha * Math.PI / 180) + Math.sin(hb * Math.PI / 180);
-      hh = remap((Math.atan2(y, x) * 180 / Math.PI + 360) % 360, RYB_H, RGB_H); s = (A[1] + B[1]) / 2; l = (A[2] + B[2]) / 2;
+  const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const hexOf = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+  const blend = (a, b, k) => { const A = rgb(a), B = rgb(b); return hexOf(A.map((v, i) => v + (B[i] - v) * k)); };
+  // the paint wheel (red, orange, yellow, green, blue, purple), 60 degrees apart
+  const WHEEL = ['#e03131', '#fd7e14', '#fcc419', '#2f9e44', '#1c7ed6', '#9c36b5'];
+  function paintOf(parts) {
+    const P = k => parts[k] || 0, R = P('R'), Y = P('Y'), B = P('B'), W = P('W'), K = P('K');
+    const total = R + Y + B + W + K, C = R + Y + B, w = W / total, k = K / total;
+    if (C < 0.001) {   // only white and black: white, gray or black
+      const name = k < 0.05 ? 'white' : w < 0.05 ? 'black' : k > 0.6 ? 'dark gray' : w > 0.7 ? 'light gray' : 'gray';
+      return [name, blend('#ffffff', '#212529', Math.min(1, k * 1.15))];
     }
-    return [nameOf(hh, s, l), fromHsl(hh, s, l)];
+    // the part shared by all three primaries turns brown; what's left is at most two primaries, which give the hue
+    const m = Math.min(R, Y, B), r = R - m, y = Y - m, b = B - m, brown = 3 * m / C;
+    let deg;
+    if (b < 1e-9) deg = (r + y) ? 120 * y / (r + y) : 0;
+    else if (r < 1e-9) deg = 120 + 120 * b / (y + b);
+    else deg = 240 + 120 * r / (b + r);
+    deg %= 360;
+    const i = Math.floor(deg / 60), base = blend(WHEEL[i % 6], WHEEL[(i + 1) % 6], (deg - i * 60) / 60);
+    const hueName = deg < 22 || deg >= 340 ? 'red' : deg < 100 ? 'orange' : deg < 140 ? 'yellow' : deg < 165 ? 'yellow green' : deg < 215 ? 'green' : deg < 270 ? 'blue' : 'purple';
+    let hex = blend(base, '#7a4a1f', Math.min(1, brown * 1.1));
+    let name = brown >= 0.5 ? 'brown' : hueName;
+    if (name === 'yellow' && k >= 0.2) { name = 'olive green'; hex = blend(hex, '#6b6b1e', 0.5); }
+    if (name === 'orange' && k >= 0.2) name = 'brown';   // orange + black makes brown in real paint
+    const pure = hex;
+    hex = blend(hex, '#ffffff', w * 0.85);
+    hex = blend(hex, '#212529', Math.min(0.9, k * 1.3));
+    if (k >= 0.75) return ['black', hex];
+    if (w >= 0.8) return ['white', hex];
+    // "dark" or "light" by how the color really looks next to its pure version, so the name matches what's in the bowl
+    const lum = x => { const [r2, g2, b2] = rgb(x); return (0.299 * r2 + 0.587 * g2 + 0.114 * b2) / 255; }, L0 = lum(pure), L1 = lum(hex);
+    if (name !== 'olive green') {
+      if (L1 < L0 * 0.7) name = 'dark ' + name;
+      else if (L1 > L0 + (1 - L0) * 0.3) name = ({ red: 'pink', brown: 'tan', orange: 'peach' })[name] || 'light ' + name;
+    }
+    return [name, hex];
+  }
+  // equal amounts of two colors
+  function mixParts(a, b) {
+    const sum = p => Object.values(p).reduce((s, v) => s + v, 0), out = {}, sa = sum(a), sb = sum(b);
+    for (const [k, v] of Object.entries(a)) out[k] = (out[k] || 0) + v / sa / 2;
+    for (const [k, v] of Object.entries(b)) out[k] = (out[k] || 0) + v / sb / 2;
+    return out;
   }
   function mixColors() {
     startEasy('mix');
@@ -1375,51 +1460,75 @@
     const later = (fn, ms) => { const g = mixGen; timers.push(setTimeout(() => { if (g === mixGen) fn(); }, ms)); };   // ignored once a new mix starts
     const bowl = h('div', { class: 'bowl', html: BOWL_SVG('#f1ecff') });
     const sayEl = h('div', { class: 'mixsay' }, '');
-    const shelf = h('div', { class: 'shelf' });
-    const shelfTitle = h('p', { class: 'shelftitle' }, '');
-    const made = new Set();
+    const paintsRow = h('div', { class: 'paints' });
+    const made = [];
     const setPool = hex => bowl.querySelector('.paintpool').setAttribute('fill', hex);
     const cap = t => t[0].toUpperCase() + t.slice(1);
-    const add = c => {
+    // the paint tips over above the bowl and pours a stream of its color in
+    const pour = (c, fromEl, then) => {
+      const f = fromEl.getBoundingClientRect(), bw = bowl.getBoundingClientRect();
+      const cup = h('div', { class: 'pourcup', style: `left:${f.left}px;top:${f.top}px;width:${f.width}px;height:${f.height}px`, html: colorBlob(c, 100) });
+      document.body.append(cup);
+      const tx = bw.left + bw.width * 0.5 - f.width * 0.95 - f.left, ty = bw.top - f.height * 0.95 - f.top;
+      requestAnimationFrame(() => { cup.style.transform = `translate(${tx}px, ${ty}px) rotate(70deg) scale(.8)`; });
+      later(() => {
+        const sx = bw.left + bw.width * 0.5 - 7, sy = bw.top - f.height * 0.25, sh = bw.top + bw.height * 0.28 - sy;
+        const stream = h('div', { class: 'pourstream', style: `left:${sx}px;top:${sy}px;height:${sh}px;background:${c.hex}` });
+        document.body.append(stream); tone([240, 200, 260], 0.05);
+        later(() => { stream.classList.add('done'); cup.style.transition = 'transform .35s, opacity .35s'; cup.style.opacity = '0'; cup.style.transform += ' translateY(-30px)'; }, 650);
+        later(() => { stream.remove(); cup.remove(); }, 1050);
+        later(then, 300);
+      }, 420);
+      timers.push(setTimeout(() => { cup.remove(); document.querySelectorAll('.pourstream').forEach(s => s.remove()); }, 3000));
+    };
+    const add = (c, fromEl) => {
       if (busy) return;
-      inBowl.push(c); tone([500 + inBowl.length * 150], 0.08);
-      bowl.classList.remove('swirl'); void bowl.offsetWidth; bowl.classList.add('swirl');
-      if (inBowl.length === 1) {
-        setPool(c.hex); sayEl.innerHTML = ''; sayEl.append(h('span', { class: 'dot', style: `background:${c.hex}` }), ` ${cap(c.name)} + ?`);
-        speak(`${cap(c.name)}. Now add another color!`);
-        return;
-      }
       busy = true;
-      const [a, b] = inBowl;
-      const [name, hex] = mixOf(a, b);
-      const same = name === a.name.toLowerCase() && name === b.name.toLowerCase();
-      later(() => setPool(hex), 450);
-      sayEl.innerHTML = '';
-      sayEl.append(h('span', { class: 'dot', style: `background:${a.hex}` }), ' + ', h('span', { class: 'dot', style: `background:${b.hex}` }), ' = ',
-        h('span', { class: 'dot', style: `background:${hex}` }), ` ${cap(name)}!`);
-      yay(); if (!same) cheer();
-      // a new color goes on the shelf, where it can be used like a paint
-      if (!same && !made.has(name) && !PAINTS.some(p => p.name.toLowerCase() === name)) {
-        made.add(name); shelf.append(paintEl({ name: cap(name), hex }, 56));
-        shelfTitle.textContent = 'Your colors: use them too!';
-      }
-      const text = same ? `${cap(a.name)} and ${b.name.toLowerCase()} is still ${name}.` : `${cap(a.name)} and ${b.name.toLowerCase()} make ${name}!`;
-      speak(text, () => later(reset, 1200));
-      later(reset, 2500 + text.length * 130);   // in case the voice is cut off
+      inBowl.push(c);
+      pour(c, fromEl, () => {
+        bowl.classList.remove('swirl'); void bowl.offsetWidth; bowl.classList.add('swirl');
+        if (inBowl.length === 1) {
+          busy = false;
+          setPool(c.hex); sayEl.innerHTML = ''; sayEl.append(h('span', { class: 'dot', style: `background:${c.hex}` }), ` ${cap(c.name)} + ?`);
+          speak(`${cap(c.name)}. Now add another color!`);
+          return;
+        }
+        const [a, b] = inBowl;
+        const parts = mixParts(a.parts, b.parts), [name, hex] = paintOf(parts);
+        const same = name === a.name.toLowerCase() && name === b.name.toLowerCase();
+        later(() => setPool(hex), 300);
+        setPool(blend(a.hex, b.hex, 0.5));
+        sayEl.innerHTML = '';
+        sayEl.append(h('span', { class: 'dot', style: `background:${a.hex}` }), ' + ', h('span', { class: 'dot', style: `background:${b.hex}` }), ' = ',
+          h('span', { class: 'dot', style: `background:${hex}` }), ` ${cap(name)}!`);
+        yay(); if (!same) cheer();
+        // a new color joins the paints at the top, where it can be used like any other paint
+        const known = PAINTS.concat(made).some(p => p.name.toLowerCase() === name);
+        if (!same && !known) {
+          const nc = { name: cap(name), hex, parts };
+          made.push(nc);
+          const el = paintEl(nc); el.classList.add('new'); paintsRow.append(el);
+          if (made.length > 8) { made.shift(); paintsRow.children[PAINTS.length].remove(); }   // keep the row short
+        }
+        const text = same ? `${cap(a.name)} and ${b.name.toLowerCase()} is still ${name}.` : `${cap(a.name)} and ${b.name.toLowerCase()} make ${name}!`;
+        speak(text, () => later(reset, 1200));
+        later(reset, 2500 + text.length * 130);   // in case the voice is cut off
+      });
     };
     const reset = () => { mixGen++; timers.forEach(clearTimeout); timers.length = 0; inBowl = []; busy = false; setPool('#f1ecff'); sayEl.textContent = 'Pick two colors!'; };
-    function paintEl(c, size) {
-      const el = h('div', { class: size ? 'paint small' : 'paint', role: 'button', 'aria-label': c.name, html: colorBlob(c, size || 100) });
-      dragOrTap(el, () => add(c), (x, y) => { if (inside(bowl, x, y, 30)) { add(c); return true; } return false; });
+    function paintEl(c) {
+      const el = h('div', { class: 'paint', role: 'button', 'aria-label': c.name, html: colorBlob(c, 100) });
+      dragOrTap(el, () => add(c, el), (x, y, gx, gy) => { if (inside(bowl, x, y, 30) || inside(bowl, gx, gy, 30)) { add(c, el); return true; } return false; });
       return el;
     }
+    PAINTS.forEach(c => paintsRow.append(paintEl(c)));
     screen('colors',
       h('h2', {}, 'Mix Colors'),
       h('p', { class: 'sub' }, 'Drag two paints into the bowl, or tap them'),
-      h('div', { class: 'paints' }, PAINTS.map(c => paintEl(c))),
+      paintsRow,
       h('div', { class: 'bowlwrap' }, bowl),
-      sayEl, shelfTitle, shelf);
-    cleanup = () => { mixGen++; timers.forEach(clearTimeout); };
+      sayEl);
+    cleanup = () => { mixGen++; timers.forEach(clearTimeout); document.querySelectorAll('.pourcup, .pourstream').forEach(e => e.remove()); };
     reset();
     speak('Drag two colors into the bowl to make a new color!');
   }
@@ -1624,42 +1733,90 @@
     next();
   }
 
-  // ---------- Count It ----------
-  // Pick how far to count (1 to 20, 10 is ready to go). Then tap each ball: it lights up and shows its number while the voice says it.
-  // When every ball is counted they all jump, with confetti, and the picker comes back. Keys do nothing here.
-  const BALL_COLORS = ['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#4dabf7', '#9775fa', '#f783ac', '#38d9a9'];
-  function countIt(n) {
+  // ---------- Feed the Animals ----------
+  // A hungry animal asks for some of its favorite food. The kid picks how many (1 to 20), then taps or drags each
+  // food into the animal: chomp, and the voice counts. At the right number the animal dances (confetti). One more
+  // after that gets a silly burp, "Too many!", and the extra one is spat back out. Keys do nothing here.
+  const FEEDS = [
+    { animal: 'Monkey', emoji: '🐒', food: '🍌', one: 'banana', many: 'bananas' },
+    { animal: 'Dog', emoji: '🐕', food: '🦴', one: 'bone', many: 'bones' },
+    { animal: 'Horse', emoji: '🐎', food: '🍎', one: 'apple', many: 'apples' },
+    { animal: 'Rabbit', emoji: '🐇', food: '🥕', one: 'carrot', many: 'carrots' },
+    { animal: 'Bear', emoji: '🐻', food: '🫐', one: 'berry', many: 'berries' },
+    { animal: 'Elephant', emoji: '🐘', food: '🥜', one: 'peanut', many: 'peanuts' },
+    { animal: 'Seal', emoji: '🦭', food: '🐟', one: 'fish', many: 'fish' },
+    { animal: 'Frog', emoji: '🐸', food: '🪰', one: 'fly', many: 'flies' },
+    { animal: 'Pig', emoji: '🐖', food: '🍉', one: 'watermelon', many: 'watermelons' },
+    { animal: 'Parrot', emoji: '🦜', food: '🍓', one: 'strawberry', many: 'strawberries' }
+  ];
+  // Real animal photos (cut out, in animals/<name>.png) where we have one; the emoji otherwise.
+  const PHOTOS = new Set([]);
+  function animalArt(name, emoji, cls) {
+    return PHOTOS.has(name)
+      ? h('div', { class: cls + ' photo' }, h('img', { src: `animals/${name.toLowerCase()}.png`, alt: name, draggable: 'false' }))
+      : h('div', { class: cls }, emoji);
+  }
+  const nextFeed = bagOf(FEEDS);
+  let feedNow = null;
+  function feedAnimals(n) {
     let timer;
     const setT = t => { clearTimeout(timer); timer = t; };
     if (!n) {
-      screen('numbers', h('h2', {}, 'Count It'), h('p', { class: 'sub' }, 'How far do you want to count?'),
-        h('div', { class: 'countpick' }, Array.from({ length: 20 }, (_, i) => h('button', { class: i + 1 === 10 ? 'def' : '', onclick: () => countIt(i + 1) }, String(i + 1)))),
-        h('button', { class: 'countgo', onclick: () => countIt(10) }, 'Count to 10 ▶'));
-      speak('How far do you want to count? Pick a number!');
+      const f = feedNow = nextFeed();
+      screen('numbers', h('h2', {}, 'Feed the Animals'),
+        h('div', { class: 'feedpick' }, animalArt(f.animal, f.emoji, 'feedanimal small'), h('span', { class: 'feedfood' }, f.food)),
+        h('p', { class: 'sub' }, `How many ${f.many}?`),
+        h('div', { class: 'countpick' }, Array.from({ length: 20 }, (_, i) => h('button', { class: i + 1 === 5 ? 'def' : '', onclick: () => feedAnimals(i + 1) }, String(i + 1)))));
+      speak(`The ${f.animal.toLowerCase()} is hungry! How many ${f.many}?`);
       return;
     }
-    let count = 0;
-    const counter = h('div', { class: 'counter' }, '');
-    const size = n <= 6 ? 'clamp(84px, 24vw, 120px)' : n <= 12 ? 'clamp(64px, 17vw, 100px)' : 'clamp(54px, 15vw, 84px)';
-    const balls = h('div', { class: 'balls', style: `--bs:${size}` }, Array.from({ length: n }, (_, i) => {
-      const b = h('div', { class: 'ball', role: 'button', style: `--c:${BALL_COLORS[i % BALL_COLORS.length]}` }, '');
-      b.addEventListener('pointerdown', e => { e.preventDefault(); tapBall(b); });
-      return b;
-    }));
-    screen('numbers', h('h2', {}, `Count to ${n}`), h('p', { class: 'sub' }, 'Tap each ball to count it'), counter, balls);
+    const f = feedNow, word = k => k === 1 ? f.one : f.many;
+    let eaten = 0, full = false;
+    const counter = h('div', { class: 'counter feedcount' }, '0');
+    const animal = animalArt(f.animal, f.emoji, 'feedanimal');
+    const bubble = h('div', { class: 'feedask' }, `Feed me ${n} ${word(n)}!`);
+    const size = n <= 6 ? 'clamp(60px, 16vw, 86px)' : n <= 12 ? 'clamp(48px, 13vw, 72px)' : 'clamp(40px, 11vw, 60px)';
+    const pile = h('div', { class: 'foodpile', style: `--fs:${size}` });
+    const addFood = () => {
+      const el = h('div', { class: 'food', role: 'button', 'aria-label': f.one }, f.food);
+      dragOrTap(el, () => eat(el), (x, y, gx, gy) => inside(animal, gx, gy, 30) || inside(animal, x, y, 30) ? (eat(el, true), true) : false);
+      pile.append(el); return el;
+    };
+    for (let i = 0; i < Math.min(n + 2, 22); i++) addFood();
+    screen('numbers', h('h2', {}, 'Feed the Animals'), h('div', { class: 'feedstage' }, bubble, animal, counter), pile);
     cleanup = () => clearTimeout(timer);
-    speak(`Let's count to ${n}! Tap each ball.`);
-    function tapBall(b) {
-      if (b.classList.contains('on') || count >= n) return;
-      count++;
-      b.classList.add('on'); b.textContent = count; counter.textContent = count;
-      tone([440 + count * 30], 0.07);
-      if (count < n) { speak(String(count)); return; }
-      speak(String(count), () => {
-        balls.querySelectorAll('.ball').forEach((x, i) => { x.style.animationDelay = `${(i % 5) * 0.08}s`; x.classList.remove('on'); void x.offsetWidth; x.classList.add('on', 'jump'); });
-        yay(); cheer();
-        thenNext(done => speak(`You counted to ${n}!`, () => setTimeout(done, 1200)), 7000, setT, () => countIt());
-      });
+    speak(`Feed me ${n} ${word(n)}!`);
+    function eat(el, dropped) {
+      if (!el.isConnected) return;
+      const from = el.getBoundingClientRect(), to = animal.getBoundingClientRect();
+      // the food flies into the animal's mouth (a dropped one is already there)
+      const fly = h('div', { class: 'foodfly', style: `left:${from.left}px;top:${from.top}px;font-size:${from.height * 0.8}px` }, f.food);
+      document.body.append(fly); el.remove();
+      requestAnimationFrame(() => { fly.style.transform = `translate(${to.left + to.width / 2 - from.left - from.width / 2}px, ${to.top + to.height * 0.45 - from.top - from.height / 2}px) scale(.3)`; fly.style.opacity = '.2'; });
+      setTimeout(() => fly.remove(), dropped ? 200 : 420);
+      setTimeout(() => {
+        animal.classList.remove('chomp', 'dance'); void animal.offsetWidth;
+        if (full) return tooMany();
+        eaten++; counter.textContent = eaten; counter.classList.remove('pop'); void counter.offsetWidth; counter.classList.add('pop');
+        animal.classList.add('chomp'); tone([330, 250], 0.06);
+        if (eaten < n) { speak(String(eaten)); return; }
+        full = true;
+        speak(String(eaten), () => {
+          animal.classList.add('dance'); yay(); cheer();
+          thenNext(done => speak(`Yum! ${n} ${word(n)}! Thank you!`, () => setTimeout(done, 1800)), 9000, setT, () => feedAnimals());
+        });
+      }, dropped ? 120 : 380);
+    }
+    function tooMany() {
+      // a burp, "Too many!", and the extra one flies back out to the pile
+      animal.classList.add('burp'); tone([150, 110, 90], 0.12);
+      speak('Burp! Too many!');
+      const to = addFood(), a = animal.getBoundingClientRect(), b = to.getBoundingClientRect();
+      to.style.visibility = 'hidden';
+      const spit = h('div', { class: 'foodfly', style: `left:${a.left + a.width / 2 - b.width / 2}px;top:${a.top + a.height * 0.4}px;font-size:${b.height * 0.8}px;transform:scale(.4)` }, f.food);
+      document.body.append(spit);
+      requestAnimationFrame(() => { spit.style.transform = `translate(${b.left - a.left - a.width / 2 + b.width / 2}px, ${b.top - a.top - a.height * 0.4}px) rotate(540deg)`; });
+      setTimeout(() => { spit.remove(); to.style.visibility = ''; animal.classList.remove('burp'); }, 650);
     }
   }
 
