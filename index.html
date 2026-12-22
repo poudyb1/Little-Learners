@@ -111,6 +111,11 @@
   .progress { text-align: center; font-size: 22px; margin-bottom: 10px; letter-spacing: 4px; }
 
   .playbar { gap: 16px; flex-wrap: wrap; }
+  /* The game buttons stay pinned under the top bar, so kids never scroll back up to switch games */
+  .playbar, .tabs { position: sticky; top: var(--hh, 60px); z-index: 2; padding: 8px 6px; margin-left: -18px; margin-right: -18px; transition: padding .2s; }
+  body.scrolled .playbar, body.scrolled .tabs { background: rgba(255,255,255,.82); backdrop-filter: blur(6px); box-shadow: 0 4px 10px rgba(0,0,0,.08); border-radius: 0 0 22px 22px; }
+  body.scrolled .playbtn { font-size: clamp(17px, 4.4vw, 22px); padding: 8px 18px; box-shadow: 0 4px 0 rgba(0,0,0,.22); animation: none; }
+  body.scrolled .tab { font-size: 16px; padding: 5px 12px; }
   .choices.n3 { grid-template-columns: repeat(3, 1fr); max-width: 760px; }
   .choices.n6 { grid-template-columns: repeat(3, 1fr); max-width: 760px; }
   @media (max-width: 560px) {
@@ -242,7 +247,10 @@
   .board.go-up { animation: goup 2.2s ease-in forwards; } .board.go-side { animation: goside 2.2s ease-in forwards; } .board.bounce { animation: cardpop .6s 2; }
   @keyframes goup { 30% { transform: translateY(8px); } 100% { transform: translateY(-120vh); } }
   @keyframes goside { 20% { transform: translateX(-10px); } 100% { transform: translateX(120vw); } }
-  .tray { display: flex; justify-content: center; align-items: flex-end; gap: clamp(14px, 4vw, 30px); flex-wrap: wrap; margin-top: 22px; min-height: 90px; }
+  .tray { display: flex; justify-content: center; align-items: flex-end; gap: clamp(10px, 3vw, 26px); flex-wrap: wrap; margin-top: 14px; min-height: 60px; }
+  .buildwrap.wide { display: flex; align-items: center; justify-content: center; gap: 4vw; }
+  .buildwrap.wide .board { margin: 0; }
+  .buildwrap.wide .tray { margin: 0; max-width: 44vw; align-items: center; }
   .piece { cursor: grab; touch-action: none; border-radius: 16px; padding: 6px; background: rgba(255,255,255,.6); line-height: 0; }
   .piece svg { display: block; overflow: visible; }
   .piece.glow { animation: glowpiece 1.6s ease-in-out infinite; }
@@ -444,6 +452,11 @@
 
   // ---------- Helpers ----------
   const app = document.getElementById('app');
+  // Measure the top bar so the pinned game buttons sit right under it; shrink them once the kid scrolls.
+  const headerEl = document.querySelector('header');
+  const setHH = () => document.documentElement.style.setProperty('--hh', headerEl.offsetHeight + 'px');
+  setHH(); addEventListener('resize', setHH);
+  addEventListener('scroll', () => document.body.classList.toggle('scrolled', scrollY > 40), { passive: true });
   const soundBtn = document.getElementById('soundBtn');
   let soundOn = localStorage.getItem('ll_sound') !== 'off';
   soundBtn.textContent = soundOn ? '🔊' : '🔇';
@@ -954,7 +967,7 @@
       const pool = t.pool(lvl);
       const it = nextTarget(pool, recent);
       const a = t.catchAsk(it);
-      const count = [3, 3, 4, 5, 6][lvl], speed = [40, 55, 70, 90, 110][lvl];
+      const count = [3, 3, 4, 5, 6][lvl], speed = 45;   // same gentle speed at every level, so little fingers can always catch them
       const items = shuffle([it, ...pickOthers(it, pool, t.items, count - 1, t.optionFilter ? t.optionFilter(it) : undefined)]);
       const ask = () => a.play ? a.play() : speak(a.say);
       const sea = h('div', { class: 'sea' });
@@ -1001,8 +1014,8 @@
       let locked = false, missed = false, targetEl;
       const fish = items.map((o, i) => {
         const dir = Math.random() < 0.5 ? -1 : 1;
-        const f = { o, dir, x: Math.random() * (W - size), y: TOP + (H - TOP - size) * (i + 0.5) / items.length, ph: Math.random() * 6, v: speed * (0.8 + Math.random() * 0.4) };
-        f.cy = f.y;
+        const f = { o, dir, x: Math.random() * (W - size), y: TOP + (H - TOP - size) * (i + 0.5) / items.length, ph: Math.random() * 6, v: speed * (0.9 + Math.random() * 0.2) };
+        f.cy = f.y; f.w = t.fishBody ? size * 1.3 : size;
         if (t.fishBody) {
           // the fish is the shape: its body is drawn as the shape, facing the way it swims
           f.el = h('div', { class: 'fish', style: `width:${size * 1.3}px;height:${size}px` },
@@ -1038,7 +1051,11 @@
         for (const f of fish) {
           if (f.caught) continue;
           f.x += f.dir * f.v * dt; f.ph += dt;
-          if (f.x > W) f.x = -size; if (f.x < -size) f.x = W;
+          // bounce off the sides and turn around, instead of vanishing and coming back on the other side
+          if ((f.x > W - f.w && f.dir > 0) || (f.x < 0 && f.dir < 0)) {
+            f.dir = -f.dir; f.x = Math.max(0, Math.min(W - f.w, f.x));
+            f.el.querySelector('.fe').style.transform = `scaleX(${t.fishBody ? f.dir : -f.dir})`;
+          }
           f.cy = f.y + Math.sin(f.ph * 2) * 8;
           f.el.style.transform = `translate(${f.x}px, ${f.cy}px)`;
         }
@@ -1448,9 +1465,9 @@
       screen('shapes',
         h('h2', {}, 'Shape Builder'),
         h('p', { class: 'sub' }, `Build ${/^[aeiou]/.test(pic.name) ? 'an' : 'a'} ${pic.name}! Drag each shape to its spot`),
-        board, tray);
+        h('div', { class: 'buildwrap' }, board, tray));
       document.getElementById('deco').innerHTML = '';   // no floating shapes behind the puzzle, so they aren't mixed up with the pieces
-      const scale = board.getBoundingClientRect().width / 108;
+      const scale = 1;
       const pieces = shuffle(spots.map(s => s.p)).map(p => {
         const b = partBox(p), pad = 3;
         const el = h('div', { class: 'piece', html: `<svg viewBox="${b.x - pad} ${b.y - pad} ${b.w + pad * 2} ${b.h + pad * 2}" width="${(b.w + pad * 2) * scale}" height="${(b.h + pad * 2) * scale}" style="stroke:#3b2f63;stroke-width:1.6">${partSvg(p, '', p[p.length - 1])}</svg>` });
@@ -1459,6 +1476,26 @@
         tray.append(el);
         return piece;
       });
+      // Fit the picture and all its pieces on one screen (iPad and phone, portrait or landscape), so no one has to scroll.
+      const fit = () => {
+        const wide = innerWidth > innerHeight * 1.15;
+        app.querySelector('.buildwrap').classList.toggle('wide', wide);
+        const setSize = size => {
+          board.style.width = size + 'px'; const k = size / 108;
+          pieces.forEach(q => { const v = q.el.firstChild.viewBox.baseVal; q.el.firstChild.setAttribute('width', v.width * k); q.el.firstChild.setAttribute('height', v.height * k); });
+        };
+        let size = Math.min(wide ? innerWidth * 0.42 : innerWidth * 0.8, 480);
+        for (let i = 0; i < 25 && size > 120; i++) {
+          setSize(size);
+          const bottom = Math.max(board.getBoundingClientRect().bottom, tray.getBoundingClientRect().bottom) + scrollY;
+          if (bottom <= innerHeight - 8) break;
+          size *= 0.93;
+        }
+      };
+      fit();
+      const onResize = () => { if (pieces.some(q => !q.placed)) fit(); };
+      addEventListener('resize', onResize);
+      cleanup = () => removeEventListener('resize', onResize);
       let missed = false;   // no stuck-glow in Shape Builder (Bimo found it unhelpful here)
       function drop(piece, x, y, gx = x, gy = y) {
         // Forgiving: the nearest empty spot of the same shape wins if the piece (or the finger) is anywhere on or near it.
