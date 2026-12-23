@@ -139,6 +139,8 @@
   .homecard .as { margin-top: 10px; }
   .homecard .scene { position: relative; width: clamp(220px, 62vw, 340px); height: clamp(200px, 56vw, 300px); }
   .homecard .scene .hpic { position: absolute; right: 0; top: 0; font-size: clamp(110px, 30vw, 170px); line-height: 1; opacity: .95; }
+  img.aphoto { width: 1.2em; height: 1em; object-fit: contain; vertical-align: middle; display: inline-block; pointer-events: none; -webkit-user-drag: none;
+                filter: drop-shadow(0 3px 2px rgba(0,0,0,.18)); }
   .homecard .scene .ani { position: absolute; left: 0; bottom: 0; font-size: clamp(120px, 33vw, 190px); line-height: 1; animation: popin .45s; }
   .spotcard .hint { font-size: 15px; opacity: .6; margin-top: 6px; font-family: system-ui, sans-serif; }
   @keyframes popin { from { transform: scale(.4) rotate(-8deg); opacity: 0; } to { transform: scale(1); opacity: 1; } }
@@ -442,6 +444,13 @@
     ['Bee','🐝','buzz'],['Snake','🐍','hiss'],
     ['Elephant','🐘','toot'],['Monkey','🐒','ooh ooh aah aah'],['Whale','🐋','ooooo'],['Seal','🦭','ow ow'],['Penguin','🐧','squawk']
   ].map(([n, e, s]) => ({ id: n, name: n, emoji: e, sound: s }));
+  // Real animal photos, cut out (animals/<name>.webp, credited in the README). An animal without one shows its emoji.
+  // The photo is sized in em, so it fits anywhere the emoji did.
+  const PHOTOS = new Set(['Bear','Bee','Bird','Cat','Cow','Dog','Donkey','Duck','Elephant','Frog','Goat','Horse','Monkey','Owl','Parrot','Penguin','Pig','Rabbit','Rooster','Seal','Sheep','Snake','Whale']);
+  const animalPic = (name, emoji) => PHOTOS.has(name)
+    ? h('img', { class: 'aphoto', src: `animals/${name.toLowerCase()}.webp`, alt: name, draggable: 'false' })
+    : emoji;
+  const aniPic = it => animalPic(it.name, it.emoji);
 
   const SHAPE_SVG = {
     Circle:    '<circle cx="50" cy="50" r="40"/>',
@@ -668,7 +677,7 @@
     hush();
     const H = HOMES[ANIMAL_HOME[it.name][0]], name = it.name.toLowerCase();
     const z = zoomEl = h('div', { class: 'zoom' }, h('div', { class: 'spotcard homecard', style: `background:${H.bg}` },
-      h('div', { class: 'scene' }, h('span', { class: 'hpic' }, H.pic), h('span', { class: 'ani' }, it.emoji)),
+      h('div', { class: 'scene' }, h('span', { class: 'hpic' }, H.pic), h('span', { class: 'ani' }, aniPic(it))),
       h('div', { class: 'as' }, `${it.name} lives ${H.say}`)));
     document.body.append(z);
     const close = () => { if (zoomEl !== z) return; zoomEl = null; z.classList.add('out'); setTimeout(() => z.remove(), 260); };
@@ -806,15 +815,15 @@
     animals: {
       title: 'Animals & Homes', desc: 'Sounds and where they live', pics: ['🐄','🦆','🐖'], color: '#40c057', items: ANIMALS, bigCards: true,
       hint: 'Tap an animal to hear it and see where it lives',
-      learnCard: it => [h('div', { class: 'emoji' }, it.emoji), h('div', { class: 'lbl' }, it.name)],
+      learnCard: it => [h('div', { class: 'emoji' }, aniPic(it)), h('div', { class: 'lbl' }, it.name)],
 
       pool: lvl => ANIMALS.slice(0, [8, 12, ANIMALS.length, ANIMALS.length, ANIMALS.length][lvl]),
       ask: it => pick([
-        { q: 'Who makes this sound?', show: '🔊', again: '🔈 Hear it again', play: () => speak('Who makes this sound?', () => playAnimal(it)), card: o => [h('div', { class: 'emoji' }, o.emoji), h('div', { class: 'lbl' }, o.name)] },
-        { q: 'Find the', show: it.name, showText: true, say: `Find the ${it.name.toLowerCase()}`, card: o => [h('div', { class: 'emoji' }, o.emoji)] },
+        { q: 'Who makes this sound?', show: '🔊', again: '🔈 Hear it again', play: () => speak('Who makes this sound?', () => playAnimal(it)), card: o => [h('div', { class: 'emoji' }, aniPic(o)), h('div', { class: 'lbl' }, o.name)] },
+        { q: 'Find the', show: it.name, showText: true, say: `Find the ${it.name.toLowerCase()}`, card: o => [h('div', { class: 'emoji' }, aniPic(o))] },
       ]),
       cheerPlay: (it, done) => nameThenSound(it, '', done),
-      bubble: o => h('div', { class: 'emoji' }, o.emoji),
+      bubble: o => h('div', { class: 'emoji' }, aniPic(o)),
       catchAsk: it => ({ q: `Catch the ${it.name.toLowerCase()}!`, play: () => speak(`Catch the ${it.name.toLowerCase()}!`, () => playAnimal(it)) })
     },
     shapes: {
@@ -1749,13 +1758,7 @@
     { animal: 'Pig', emoji: '🐖', food: '🍉', one: 'watermelon', many: 'watermelons' },
     { animal: 'Parrot', emoji: '🦜', food: '🍓', one: 'strawberry', many: 'strawberries' }
   ];
-  // Real animal photos (cut out, in animals/<name>.png) where we have one; the emoji otherwise.
-  const PHOTOS = new Set([]);
-  function animalArt(name, emoji, cls) {
-    return PHOTOS.has(name)
-      ? h('div', { class: cls + ' photo' }, h('img', { src: `animals/${name.toLowerCase()}.png`, alt: name, draggable: 'false' }))
-      : h('div', { class: cls }, emoji);
-  }
+  function animalArt(name, emoji, cls) { return h('div', { class: cls }, animalPic(name, emoji)); }
   const nextFeed = bagOf(FEEDS);
   let feedNow = null;
   function feedAnimals(n) {
@@ -1932,7 +1935,7 @@
       const keys = shuffle([home, ...wrong]);
       const name = it.name.toLowerCase();
       let done = false, missed = false;
-      const animal = h('div', { class: 'homeanimal', role: 'button', 'aria-label': it.name }, it.emoji);
+      const animal = h('div', { class: 'homeanimal', role: 'button', 'aria-label': it.name }, aniPic(it));
       const homeEls = {};
       const homes = h('div', { class: 'homes', style: `grid-template-columns: repeat(${n}, 1fr)` }, keys.map(k => {
         const H = HOMES[k];
@@ -1963,14 +1966,14 @@
         // the animal hops into its home
         let from = animal.getBoundingClientRect(); const to = homeEls[k].getBoundingClientRect();
         if (x !== undefined) from = { left: x - from.width / 2, top: y - from.height / 2, width: from.width, height: from.height };   // from where it was dropped
-        const fly = h('div', { class: 'homeanimal', style: `position:fixed;left:${from.left}px;top:${from.top}px;margin:0;z-index:20;pointer-events:none;animation:none;transition:transform .7s ease-in-out` }, it.emoji);
+        const fly = h('div', { class: 'homeanimal', style: `position:fixed;left:${from.left}px;top:${from.top}px;margin:0;z-index:20;pointer-events:none;animation:none;transition:transform .7s ease-in-out` }, aniPic(it));
         document.body.append(fly); animal.classList.add('gone');
         requestAnimationFrame(() => requestAnimationFrame(() => {
           fly.style.transform = `translate(${to.left + to.width / 2 - from.left - from.width / 2}px, ${to.top + to.height / 2 - from.top - from.height / 2}px) scale(.4)`;
         }));
         setTimeout(() => {
           fly.remove();
-          homeEls[k].append(h('span', { class: 'guest' }, it.emoji)); homeEls[k].classList.add('happy');
+          homeEls[k].append(h('span', { class: 'guest' }, aniPic(it))); homeEls[k].classList.add('happy');
           yay(); cheer();
         }, 720);
         // say where it lives, then straight on to the next animal (its sound is played at the start of each round, not here)
