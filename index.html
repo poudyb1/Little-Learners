@@ -49,8 +49,17 @@
     #stars, #timer { font-size: 16px; }
   }
 
-  main { position: relative; z-index: 1; max-width: 960px; margin: 0 auto; padding: 22px 18px 60px; }
+  main { position: relative; z-index: 1; max-width: 960px; margin: 0 auto; padding: 22px 18px 16px; }
   .hidden { display: none !important; }
+  /* short screens (small phones, or Safari bars in landscape): tighter titles so each game still fits without scrolling */
+  @media (max-height: 600px) {
+    html body main { padding-top: 8px; padding-bottom: 4px; }
+    html body h2 { font-size: 26px; margin: 0 0 2px; }
+    html body .sub { font-size: 15px; margin-bottom: 6px; }
+    html body .tabs { margin-bottom: 6px; gap: 6px; padding-top: 4px; padding-bottom: 4px; }
+    html body .tab { font-size: 14px; padding: 3px 9px; box-shadow: 0 3px 0 var(--ink); }
+    html body .prompt .q { font-size: 24px; }
+  }
   h2 { font-size: clamp(30px, 7vw, 46px); text-align: center; margin: 4px 0 6px; text-shadow: 3px 3px 0 #fff; }
   .sub { text-align: center; font-size: clamp(18px, 4.5vw, 22px); margin-bottom: 22px; opacity: .85; }
 
@@ -301,7 +310,7 @@
   .block { width: var(--ss); height: var(--ss); cursor: grab; touch-action: none; display: flex; align-items: center; justify-content: center; }
   .block svg { width: 88%; height: 88%; overflow: visible; }
   /* Shape Hunt */
-  .hunt { display: block; margin: 4px auto 0; width: min(94vw, 640px); height: auto; border: 5px solid var(--ink); border-radius: 24px; box-shadow: 0 8px 0 var(--ink); background: #ffe8cc; }
+  .hunt { display: block; margin: 4px auto 0; width: min(94vw, 640px, max(280px, calc((100dvh - var(--hh, 60px) - 230px) * 1.33))); height: auto; border: 5px solid var(--ink); border-radius: 24px; box-shadow: 0 8px 0 var(--ink); background: #ffe8cc; }
   .hunt .obj { cursor: pointer; transform-box: fill-box; transform-origin: center; }
   .hunt .obj.glow { animation: huntglow 1.3s ease-in-out infinite; }
   @keyframes huntglow { 0%,100% { filter: drop-shadow(0 0 0 rgba(255,214,0,0)); } 50% { filter: drop-shadow(0 0 7px #ffd400) drop-shadow(0 0 3px #ffd400); } }
@@ -355,7 +364,7 @@
   .ball.jump { animation: balljump .6s ease-in-out 3; }
   @keyframes balljump { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-34px) scale(1.08); } 60% { transform: translateY(-34px) scale(1.08); } }
   /* Animal Homes */
-  .homeanimal { display: block; margin: 0 auto; width: max-content; font-size: clamp(140px, 40vw, 230px); line-height: 1.05; cursor: grab;
+  .homeanimal { display: block; margin: 0 auto; width: max-content; font-size: clamp(100px, min(40vw, 25vh), 230px); line-height: 1.05; cursor: grab;
                 touch-action: none; user-select: none; animation: bob 1.8s ease-in-out infinite; }
   .homeq { text-align: center; font-size: clamp(24px, 6vw, 34px); font-weight: 800; margin: 2px 0 14px; }
   .homes { display: grid; gap: 14px; max-width: 760px; margin: 0 auto; }
@@ -872,12 +881,17 @@
       ask: it => ({ q: 'Find the color', show: it.name, showText: true, say: `Find the color ${it.name.toLowerCase()}`, card: o => [h('div', { html: colorBlob(o, 96) })] }),
       after: it => `${it.name}!`,
       bubble: o => h('div', { html: colorBlob(o, 70) }),
-      // In Fishing, the whole fish is the color.
+      // In Fishing, the whole fish is the color: a proper fish shape with a forked tail, fins, gill and eye.
       fishBody: (o, size) => `<svg viewBox="0 0 130 100" width="${size * 1.3}" height="${size}" style="overflow:visible">
-        <g fill="${o.hex}" stroke="#3b2f63" stroke-width="4" stroke-linejoin="round">
-          <polygon points="6,22 44,50 6,78"/><path d="M62 20 Q74 4 90 18"/><ellipse cx="76" cy="50" rx="50" ry="32"/></g>
-        <path d="M52 34 Q60 50 52 66" stroke="#3b2f63" stroke-width="3" fill="none" opacity=".5"/>
-        <circle cx="104" cy="44" r="7" fill="#fff" stroke="#3b2f63" stroke-width="2"/><circle cx="106" cy="44" r="3" fill="#3b2f63"/></svg>`,
+        <g fill="${o.hex}" stroke="#3b2f63" stroke-width="3.5" stroke-linejoin="round">
+          <path d="M34 50 L5 20 Q17 36 15 50 Q17 64 5 80 Z"/><path d="M56 25 Q70 1 94 20 Z"/><path d="M62 78 Q70 94 84 82 Z"/>
+          <path d="M24 50 Q50 13 92 18 Q124 27 127 50 Q124 73 92 82 Q50 87 24 50 Z"/></g>
+        <path d="M34 58 Q62 80 100 77 Q118 72 125 58 Q100 66 70 64 Q50 62 34 58 Z" fill="#fff" opacity=".28"/>
+        <path d="M70 52 Q84 54 90 64 Q78 68 70 52 Z" fill="#3b2f63" opacity=".22"/>
+        <path d="M97 31 Q88 50 97 69" stroke="#3b2f63" stroke-width="3" fill="none" opacity=".55" stroke-linecap="round"/>
+        <path d="M56 40 q5 4 0 8 M66 36 q5 4 0 8 M66 50 q5 4 0 8 M76 42 q5 4 0 8" stroke="#3b2f63" stroke-width="2" fill="none" opacity=".25"/>
+        <circle cx="109" cy="42" r="7.5" fill="#fff" stroke="#3b2f63" stroke-width="2"/><circle cx="111" cy="42" r="3.4" fill="#3b2f63"/>
+        <path d="M126 54 Q120 57 115 55" stroke="#3b2f63" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`,
       catchAsk: it => ({ q: `Catch ${it.name.toLowerCase()}`, say: `Catch the color ${it.name.toLowerCase()}!` })
     },
     spelling: { title: 'Spelling', desc: 'Make words, read words', pics: ['✏️','🐈','🔤'], color: '#12b886', items: WORDS, spelling: true }
