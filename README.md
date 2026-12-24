@@ -31,7 +31,7 @@ Animal photos in `animals/` come from the [Open Images Dataset](https://storage.
 | Frog | [photo](https://www.flickr.com/photos/laragamboa/1355870479) by LaRaGamboa Fotografía | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | Goat | [photo](https://www.flickr.com/photos/cabrito/3156766604) by Alberto Perdomo | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | Horse | [photo](https://www.flickr.com/photos/equineartphoto/6774836898) by Marie-Claude Bérard | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| Monkey | [photo](https://www.flickr.com/photos/renemensen/8122633944) by Alias 0591 | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| Monkey | [photo](https://www.flickr.com/photos/georgwittberger/2875286906) by Georg Wittberger | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | Owl | [photo](https://www.flickr.com/photos/marcinchady/16218532334) by Marcin Chady | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | Parrot | [photo](https://www.flickr.com/photos/osseous/2524068439) by osseous | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | Penguin | [photo](https://www.flickr.com/photos/sepblog/3946926725) by Search Engine People Blog | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
