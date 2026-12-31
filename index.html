@@ -964,7 +964,7 @@
     spelling: () => [['build', '🫧', 'Build', '', '', () => buildWord()], ['read', '👀', 'Read', '', '', () => readIt()], ['quiz', '🎮', 'Quiz', '', '', () => spellQuiz()]]
   };
   let nav = null;   // { topic, mode } while inside a topic; null on home and in the extra games
-  const modesOf = key => (TOPICS[key] && TOPICS[key].spelling ? [] : [['cards', TOPICS[key].pics[0], 'Cards', '', '', () => topic(key)]]).concat(MODES[key] ? MODES[key]() : []);
+  const modesOf = key => (!TOPICS[key] || TOPICS[key].spelling ? [] : [['cards', TOPICS[key].pics[0], 'Cards', '', '', () => topic(key)]]).concat(MODES[key] ? MODES[key]() : []);
   const startMode = (key, m) => { nav = { topic: key, mode: m[0] }; m[5](); };
   function renderModes() {
     const bar = document.getElementById('modes');
