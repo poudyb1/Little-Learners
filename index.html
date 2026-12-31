@@ -51,6 +51,7 @@
 
   main { position: relative; z-index: 1; max-width: 960px; margin: 0 auto; padding: 22px 18px 16px; }
   .hidden { display: none !important; }
+  body.ending main { pointer-events: none; }   /* play time is up: the last action finishes, nothing new starts */
   /* short screens (small phones, or Safari bars in landscape): tighter titles so each game still fits without scrolling */
   @media (max-height: 600px) {
     html body main { padding-top: 8px; padding-bottom: 4px; }
@@ -569,11 +570,12 @@
 
   // speak(text, then): reads text aloud, then calls `then` when finished.
   // A newer speak() or a screen change cancels the pending `then`.
-  let speakSeq = 0;
+  let speakSeq = 0, talking = false;
   function speak(text, then) {
     const seq = ++speakSeq;
     let done = false, timer;
-    const finish = () => { if (done) return; done = true; clearTimeout(timer); if (then && seq === speakSeq) then(); };
+    talking = true;
+    const finish = () => { if (done) return; done = true; clearTimeout(timer); if (seq === speakSeq) talking = false; if (then && seq === speakSeq) then(); };
     if (!soundOn || !('speechSynthesis' in window)) { if (then) setTimeout(finish, 50); return; }
     // Phone browsers can get the voice stuck: speaking right after cancel() is sometimes dropped, the voice can be left
     // paused after the screen locks, and an utterance that gets garbage-collected never finishes. So: keep a reference,
@@ -587,7 +589,7 @@
       u.onend = finish; u.onerror = finish;
       return u;
     };
-    if (then) timer = setTimeout(finish, 2500 + text.length * 120);   // fallback if onend never fires
+    timer = setTimeout(finish, 2500 + text.length * 120);   // fallback if onend never fires
     const go = (retry) => {
       if (seq !== speakSeq) return;
       const u = currentUtterance = make();
@@ -599,7 +601,7 @@
     if (busy) setTimeout(() => go(true), 60); else go(true);
   }
   let currentUtterance = null;
-  function hush() { speakSeq++; if ('speechSynthesis' in window) speechSynthesis.cancel(); stopAnimal(); }
+  function hush() { speakSeq++; talking = false; if ('speechSynthesis' in window) speechSynthesis.cancel(); stopAnimal(); }
 
   // Real animal recordings live in sounds/<name>.mp3. If one is missing, the sound is spoken instead.
   const SOUND_VERSION = 4; // bump when a sound file changes
@@ -624,11 +626,18 @@
   // After a right answer: let the voice (and animal sound) finish, then move on.
   // Keys don't talk over it, and a safety timer moves on if the speech gets cut off.
   let cheering = false;
+  // Is the game in the middle of something (talking, cheering, a fish on the hook, food in the air)? The play-time
+  // limit waits for a quiet moment, so it never cuts a word, a count or a catch in half. A game marks a moving part
+  // with stillGoing(ms); talking and cheering count by themselves.
+  let busyUntil = 0;
+  const stillGoing = ms => { busyUntil = Math.max(busyUntil, Date.now() + ms); };
+  let timeUpHook = null;   // a game can set this to wrap up something the kid would otherwise have to finish
+  const gameBusy = () => talking || cheering || Date.now() < busyUntil;
   function thenNext(start, maxMs, setT, next) {
     cheering = true;
     let moved = false;
     const gen = screenGen;   // if the child has left this screen, don't come back to it
-    const go = () => { if (moved || gen !== screenGen) return; moved = true; cheering = false; next(); };
+    const go = () => { if (moved || gen !== screenGen) return; moved = true; cheering = false; if (timeEnding) { endPlayTime(); return; } next(); };
     setT(setTimeout(go, maxMs));
     start(() => { if (!moved) setT(setTimeout(go, 700)); });
   }
@@ -738,7 +747,7 @@
   // A screen can set keyHandler(key) to use keys its own way (return true if it used the key).
   let keyHandler = null;
   addEventListener('keydown', e => {
-    if (modal || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (modal || timeEnding || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     if (e.target.tagName === 'INPUT') return;
     const k = e.key.length === 1 ? e.key.toUpperCase() : e.key;
     if ([' ', 'Backspace', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End', "'", '/'].includes(k)) e.preventDefault();
@@ -901,7 +910,8 @@
   let cleanup = null;
   let screenGen = 0;
   function screen(theme, ...kids) {
-    screenGen++;
+    if (timeEnding && theme !== 'home') { endPlayTime(); return; }   // time is up: no new round
+    screenGen++; timeUpHook = null;
     if (cleanup) { cleanup(); cleanup = null; }
     currentTopic = null; keyHandler = null; closeSpot();
     hush(); cheering = false; if (activeNudge) activeNudge.stop();
@@ -1135,12 +1145,14 @@
         bob.classList.remove('nibble'); bob.classList.add('dunk'); splash(bx, by, true); tone([260, 200], 0.09);
         if (!missed && !nudge.helped) adjustSkill(key, true);
         const auto = setTimeout(() => reelIn(f), 4000);   // if no one taps, it reels in by itself
+        stillGoing(4300);
         hooked = () => { clearTimeout(auto); reelIn(f); };
+        timeUpHook = () => { if (gen === screenGen && hooked) hooked(); };
       };
       let hooked = null;
       const reelIn = f => {
         if (f.caught) return; hooked = null;
-        f.caught = true; f.el.classList.add('caught'); f.x = f.x; reel(f);
+        f.caught = true; f.el.classList.add('caught'); f.x = f.x; reel(f); stillGoing(1600);
         yay(); cheer();
         if (t.cheerPlay) thenNext(done => t.cheerPlay(it, done), 9000, setT, next);
         else sayThenNext(t.after(it), setT, next);
@@ -1914,6 +1926,7 @@
     const setCount = k => { eaten = k; counter.textContent = k; counter.classList.remove('pop'); void counter.offsetWidth; counter.classList.add('pop'); };
     // a piece of food flies in an arc from (x0, y0) to (x1, y1); then() runs when it lands
     const flyFood = (x0, y0, x1, y1, px, then, back) => {
+      stillGoing(back ? 800 : 700);
       const fly = h('div', { class: 'foodfly', style: `left:${x0 - px / 2}px;top:${y0 - px / 2}px;font-size:${px * 0.8}px;width:${px}px;height:${px}px` }, f.food);
       document.body.append(fly);
       const dx = x1 - x0, dy = y1 - y0, lift = -Math.max(60, Math.abs(dx) * 0.4);
@@ -2165,7 +2178,9 @@
   const timerEl = document.getElementById('timer');
   let timerEnd = +(localStorage.getItem('ll_timer_end') || 0);
   let locked = localStorage.getItem('ll_locked') === '1';
-  let warned = false, modal = null;
+  let warned = false, modal = null, timeEnding = 0, quietAt = 0;
+  // how long the end of play time waits for the game to finish what it's doing (a count to 20 takes about 25 s)
+  const END_WAIT_MS = 30000;
   const fmt = ms => { const sec = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; };
 
   function closeModal() { if (modal) { modal.remove(); modal = null; } if (locked) showLock(); }
@@ -2176,11 +2191,11 @@
   }
 
   function setTimer(minutes) {
-    timerEnd = Date.now() + minutes * 60000; warned = minutes <= 1;
+    timerEnd = Date.now() + minutes * 60000; warned = minutes <= 1; timeEnding = 0; document.body.classList.remove('ending');
     localStorage.setItem('ll_timer_end', timerEnd);
     unlock(); tick();
   }
-  function stopTimer() { timerEnd = 0; localStorage.removeItem('ll_timer_end'); tick(); }
+  function stopTimer() { timeEnding = 0; document.body.classList.remove('ending'); timerEnd = 0; localStorage.removeItem('ll_timer_end'); tick(); }
   function unlock() { locked = false; localStorage.removeItem('ll_locked'); }
 
   function tick() {
@@ -2188,16 +2203,38 @@
     if (!timerEnd) { timerEl.classList.add('hidden'); return; }
     const left = timerEnd - Date.now();
     if (left <= 0) {
-      timerEnd = 0; localStorage.removeItem('ll_timer_end');
-      locked = true; localStorage.setItem('ll_locked', '1');
-      timerEl.classList.add('hidden');
-      if (!modal) showLock();
+      // Time is up, but whatever the kid is in the middle of finishes first (reeling in the fish and hearing its letter,
+      // counting to the end), for up to END_WAIT_MS. No new round starts meanwhile. Then the game closes.
+      timerEl.textContent = '⏳ 0:00';
+      if (!timeEnding) {
+        // taps and keys stop working, so the kid can't start anything new or stretch the time
+        timeEnding = Date.now(); quietAt = 0; document.body.classList.add('ending');
+        if (timeUpHook) { const f = timeUpHook; timeUpHook = null; f(); }   // e.g. a fish on the hook reels itself in
+        waitToEnd();
+      }
       return;
     }
     timerEl.classList.remove('hidden');
     timerEl.classList.toggle('low', left <= 60000);
     timerEl.textContent = '⏳ ' + fmt(left);
-    if (left <= 60000 && !warned) { warned = true; speak('One more minute!'); }
+    // the warning waits for a quiet moment, so it never cuts off the game's own talking or counting
+    if (left <= 60000 && !warned && !gameBusy() && !modal) { warned = true; speak('One more minute!'); }
+  }
+  // checks often while ending, and closes after the game has been quiet for a moment (gaps between counted numbers are shorter)
+  function waitToEnd() {
+    if (!timeEnding) return;
+    const now = Date.now();
+    if (gameBusy()) quietAt = 0; else if (!quietAt) quietAt = now;
+    if ((quietAt && now - quietAt >= 800) || now - timeEnding >= END_WAIT_MS) { endPlayTime(); return; }
+    setTimeout(waitToEnd, 200);
+  }
+  function endPlayTime() {
+    if (!timeEnding) return;
+    timeEnding = 0; busyUntil = 0; document.body.classList.remove('ending');
+    timerEnd = 0; localStorage.removeItem('ll_timer_end');
+    locked = true; localStorage.setItem('ll_locked', '1');
+    timerEl.classList.add('hidden');
+    if (!modal) showLock();   // a grown-up's open panel stays; the lock shows when it closes
   }
 
   function showLock() {
@@ -2260,7 +2297,7 @@
       h('div', { class: 'pbtns' }, [5, 10, 15, 20, 30, 45, 60].map(m => h('button', { class: 'pbtn', onclick: () => start(m) }, `${m} min`))),
       h('div', { class: 'pbtns' }, custom, h('button', { class: 'pbtn main', onclick: () => start(Math.min(240, Math.round(+custom.value))) }, 'Start')),
       h('div', { class: 'pbtns' },
-        timerEnd ? h('button', { class: 'pbtn', onclick: () => { timerEnd += 5 * 60000; localStorage.setItem('ll_timer_end', timerEnd); warned = false; tick(); refresh(); } }, '+5 minutes') : null,
+        timerEnd ? h('button', { class: 'pbtn', onclick: () => { timerEnd = Math.max(timerEnd, Date.now()) + 5 * 60000; timeEnding = 0; document.body.classList.remove('ending'); localStorage.setItem('ll_timer_end', timerEnd); warned = false; tick(); refresh(); } }, '+5 minutes') : null,
         (timerEnd || locked) ? h('button', { class: 'pbtn warn', onclick: () => { stopTimer(); unlock(); done(); } }, locked ? 'Unlock, no limit' : 'Stop timer') : null,
         h('button', { class: 'pbtn', onclick: done }, 'Close')),
       voiceChooser(),
