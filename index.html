@@ -516,6 +516,10 @@
   /* the robot */
   .opp .rlift { transform: translateY(-84px); } .opp.b .rlift { transform: none; }
   .opp.robot .growing { transform-origin: 200px 262px; } .opp.robot.b .growing { transform: scale(.3); }
+  /* while the robot talks, its mouth moves and the light on its head blinks */
+  .opp .rmouth { transform-box: fill-box; transform-origin: center; }
+  .talking .rmouth { animation: rtalk .28s ease-in-out infinite; } .talking .rlamp { animation: rlamp .4s steps(1) infinite; }
+  @keyframes rtalk { 50% { transform: scale(.7, 2); } } @keyframes rlamp { 50% { fill: #ffe066; } }
   .opp .tank { transform-origin: 0 244px; } .opp.b .tank { transform: scaleY(0); }
   .opp .rdoor { transform-origin: 158px 212px; transform: scaleX(.24) skewY(-14deg); } .opp.b .rdoor { transform: scaleX(1) skewY(0deg); }
 
@@ -682,7 +686,8 @@
   // speak(text, then): reads text aloud, then calls `then` when finished.
   // A newer speak() or a screen change cancels the pending `then`.
   let speakSeq = 0, talking = false, talkedAt = 0;
-  function speak(text, then) {
+  // voice: a character can sound different with its own { pitch, rate }.
+  function speak(text, then, { pitch = 1.1, rate = 0.9 } = {}) {
     const seq = ++speakSeq;
     let done = false, timer;
     talking = true;
@@ -696,7 +701,7 @@
     const make = () => {
       const u = new SpeechSynthesisUtterance(text);
       const v = pickVoice(); if (v) { u.voice = v; u.lang = v.lang; }
-      u.rate = 0.9; u.pitch = 1.1;
+      u.rate = rate; u.pitch = pitch;
       u.onend = finish; u.onerror = finish;
       return u;
     };
@@ -2382,7 +2387,8 @@
   // ---------- Opposites ----------
   // Switch (learn): tap the picture and it turns into its opposite while the voice says the word. Tap again and it turns back.
   // The arrows go to the next or previous pair, round and round. Nothing moves on by itself, so a child can stay on one as long as they like.
-  // Robot (quiz): the robot does one thing ("I'm up! What's the opposite?"), the kid taps a picture and the robot acts it out.
+  // Robot (quiz): the robot does one thing ("I'm up! What's the opposite?"), the kid taps a picture of the robot and it acts that out.
+  // The choices show the robot itself, so the opposite is the only thing that differs (a different object in them was confusing).
   // Each pair has two sides, a and b. The art shows side a; adding the class "b" to the svg moves it to side b (see the CSS).
   // robot: what the robot says on each side. A pair without it is in Switch only. To drop a pair, delete its line here.
   // clash: pairs that could be mistaken for this one, so they are never offered next to it as a wrong answer.
@@ -2393,7 +2399,7 @@
     { id: 'fullempty',  a: 'Full',  b: 'Empty',  robot: ['My tummy is full!', 'My tummy is empty!'], clash: ['openclosed'] },
     { id: 'openclosed', a: 'Open',  b: 'Closed', robot: ['My door is open!', 'My door is closed!'], clash: ['fullempty'] },
     { id: 'hotcold',    a: 'Hot',   b: 'Cold',   robot: ["I'm hot!", "I'm cold!"], clash: ['daynight'] },
-    { id: 'blackwhite', a: 'Black', b: 'White',  robot: ['My hat is black!', 'My hat is white!'] },
+    { id: 'blackwhite', a: 'Black', b: 'White',  robot: ["I'm painted black!", "I'm painted white!"] },
     { id: 'happysad',   a: 'Happy', b: 'Sad' }
   ];
   const oppPhoto = (name, x, y, w, ht) => `<image href="animals/${name}.webp" x="${x}" y="${y}" width="${w}" height="${ht}"/>`;
@@ -2457,18 +2463,18 @@
   // The robot, with only the props of the pair being asked.
   function robotSvg(p, b) {
     const is = id => p.id === id;
-    const night = is('daynight') ? ' dn' : '';
-    const body = `<path class="ln" d="M200 104 V84" /><circle class="ink" cx="200" cy="78" r="9" fill="#ff6b6b"/>
+    const paint = is('blackwhite') ? ' fur' : '';   // the whole robot is painted; its face stays light so it's always easy to see
+    const body = `<path class="ln" d="M200 104 V84" /><circle class="ink rlamp" cx="200" cy="78" r="9" fill="#ff6b6b"/>
       <path class="ink" d="M150 192 Q116 200 118 232 M250 192 Q284 200 282 232" fill="none" style="stroke-width:16"/><path d="M150 192 Q116 200 118 232 M250 192 Q284 200 282 232" fill="none" stroke="#adb5bd" stroke-width="9" stroke-linecap="round"/>
       <rect class="ink" x="164" y="246" width="24" height="16" fill="#868e96"/><rect class="ink" x="212" y="246" width="24" height="16" fill="#868e96"/>
-      <rect class="ink" x="146" y="172" width="108" height="78" rx="14" fill="#4dabf7"/>
-      <rect class="ink" x="140" y="102" width="120" height="74" rx="20" fill="#a5d8ff"/><rect x="152" y="114" width="96" height="50" rx="14" fill="#fff"/>
+      <rect class="ink${paint}" x="146" y="172" width="108" height="78" rx="14" fill="#4dabf7"/>
+      <rect class="ink${paint}" x="140" y="102" width="120" height="74" rx="20" fill="#a5d8ff"/><rect x="152" y="114" width="96" height="50" rx="14" fill="${paint ? '#a5d8ff' : '#fff'}"/>
       ${is('daynight') ? '<g class="inA"><circle cx="178" cy="134" r="8" fill="#3b2f63"/><circle cx="222" cy="134" r="8" fill="#3b2f63"/></g><path class="ln inB" d="M168 134 q10 9 20 0 M212 134 q10 9 20 0"/>' : '<circle cx="178" cy="134" r="8" fill="#3b2f63"/><circle cx="222" cy="134" r="8" fill="#3b2f63"/>'}
-      ${is('hotcold') ? '<ellipse class="cheek" cx="162" cy="150" rx="10" ry="7"/><ellipse class="cheek" cx="238" cy="150" rx="10" ry="7"/><path class="inA ln" d="M188 152 q12 8 24 0"/><path class="inB ln" d="M184 154 l5 -5 6 5 5 -5 5 5 6 -5 5 5"/>' : '<path class="ln" d="M186 148 q14 12 28 0"/>'}
+      ${is('hotcold') ? '<ellipse class="cheek" cx="162" cy="150" rx="10" ry="7"/><ellipse class="cheek" cx="238" cy="150" rx="10" ry="7"/><path class="inA ln rmouth" d="M188 152 q12 8 24 0"/><path class="inB ln rmouth" d="M184 154 l5 -5 6 5 5 -5 5 5 6 -5 5 5"/>' : '<path class="ln rmouth" d="M186 148 q14 12 28 0"/>'}
       ${is('fullempty') ? '<rect class="ink" x="164" y="184" width="72" height="60" rx="8" fill="#fff"/><rect class="tank" x="167" y="190" width="66" height="51" rx="5" fill="#ff922b"/>' : ''}
       ${is('openclosed') ? `<rect class="ink" x="158" y="182" width="84" height="62" fill="#ffe8a3"/><g class="inA">${oppPhoto('duck', 172, 184, 58, 58)}</g><g class="rdoor"><rect class="ink" x="158" y="182" width="84" height="62" fill="#f783ac"/><circle class="ink" cx="230" cy="213" r="5" fill="#ffd43b"/></g>` : ''}
-      ${is('blackwhite') ? '<g class="ink"><rect class="fur" x="158" y="26" width="84" height="74" rx="6"/><rect class="fur" x="128" y="92" width="144" height="18" rx="9"/></g><rect x="160" y="74" width="80" height="14" fill="#ff6b6b"/>' : ''}
       ${is('hotcold') ? '<g class="inB"><path class="ink" d="M144 168 H256 V186 H226 V226 H206 V186 H144 Z" fill="#e64980"/></g>' : ''}`;
+    const close = is('fullempty') || is('openclosed') || is('blackwhite');   // closer up when it's the robot itself that changes
     let art;
     if (is('updown')) art = `${SKY}${oppCloud(60, 80)}${oppCloud(310, 90)}${HILL}${oppFlower(50, 284)}${oppFlower(350, 284)}
       <rect class="ink" x="190" y="60" width="20" height="230" fill="#ced4da"/><g class="rlift"><rect class="ink" x="118" y="260" width="164" height="16" rx="8" fill="#ffd43b"/><g transform="translate(20 26) scale(.9)">${body}</g></g>`;
@@ -2477,7 +2483,7 @@
     else if (is('hotcold')) art = `<rect class="air" width="400" height="300"/><g class="inA">${oppSun(330, 66, 36)}</g><rect class="inA" y="246" width="400" height="54" fill="#ffe08a"/><rect class="inB" y="246" width="400" height="54" fill="#fff"/><g class="shiver">${body}</g>${oppDrops([[126, 104], [274, 110], [150, 82]])}${oppSnow}`;
     else if (is('bigsmall')) art = `${SKY}${oppCloud(40, 70)}${HILL}<g class="growing"><g transform="translate(-60 -78.6) scale(1.3)">${body}</g></g>${oppFlower(50, 284)}${oppFlower(350, 284)}`;
     else art = `<rect width="400" height="300" fill="${is('blackwhite') ? '#ffd8a8' : '#d3f9d8'}"/><rect y="246" width="400" height="54" fill="#8ce99a"/>${body}`;
-    return `<svg class="opp robot${night}${b ? ' b' : ''}" viewBox="0 0 400 300" aria-hidden="true">${art}</svg>`;
+    return `<svg class="opp robot${b ? ' b' : ''}" viewBox="${close ? '60 60 280 210' : '0 0 400 300'}" aria-hidden="true">${art}</svg>`;
   }
 
   function oppScreen(mode, fit, ...kids) {
@@ -2538,6 +2544,7 @@
     show(' Tap to see the opposite!');
   }
 
+  const ROBOT_VOICE = { pitch: 1.6, rate: 0.85 };   // higher than the usual voice, and a little slower so every word stays clear
   function oppositeRobot() {
     startEasy('opposites');
     const PAIRS = OPPOSITES.filter(o => o.robot);
@@ -2552,10 +2559,10 @@
       const picks = [{ o: p, b: !side, right: true }, { o: p, b: side }];
       if (levelOf('opposites') >= 2) picks.push({ o: pick(PAIRS.filter(o => o !== p && !(p.clash || []).includes(o.id))), b: Math.random() < 0.5 });
       let done = false, missed = false, rightEl;
-      const ask = () => { if (!done) speak(`${line} What's the opposite?`); };
+      const ask = () => { if (!done) roboSay(`${line} What's the opposite?`); };
       const stage = h('div', { class: 'oppbig', role: 'button', 'aria-label': 'Robot', html: robotSvg(p, side), onclick: ask });
       const cards = shuffle(picks).map(c => {
-        const el = h('button', { class: 'card robopick', html: oppSvg(c.o, c.b), onclick: () => choose(c, el) });
+        const el = h('button', { class: 'card robopick', html: robotSvg(c.o, c.b), onclick: () => choose(c, el) });
         el.append(h('div', { class: 'lbl' }, nameOf(c.o, c.b)));
         if (c.right) rightEl = el;
         return el;
@@ -2579,15 +2586,35 @@
       oppScreen('robot', fit, askEl, row);
       cleanup = () => { clearTimeout(timer); removeEventListener('resize', fit); };
       const nudge = nudger(() => rightEl, 9000);
+      // The robot talks: a few beeps first (so they never cover the words), then its own voice, with its mouth moving.
+      const gen = screenGen;
+      let turn = 0, mouthTimer, explaining = false;
+      function roboSay(text, then, beeps = true) {
+        const mine = ++turn, mouth = on => stage.classList.toggle('talking', on);
+        mouth(false); explaining = false;
+        const start = () => {
+          if (gen !== screenGen || mine !== turn) return;
+          mouth(soundOn); clearTimeout(mouthTimer); mouthTimer = setTimeout(() => mouth(false), 2500 + text.length * 120);   // in case the voice gets cut off
+          speak(text, () => { mouth(false); explaining = false; if (then) then(); }, ROBOT_VOICE);
+        };
+        if (!beeps || !soundOn) return start();
+        hush(); tone([784, 1175, 988], 0.08); stillGoing(600); setTimeout(start, 330);
+      }
       function choose(c, el) {
         if (done) return;
-        if (!c.right) { if (!missed) adjustSkill('opposites', false); missed = true; softX(el); wobble(el); nudge.miss(); return; }
+        if (!c.right) {
+          if (!missed) adjustSkill('opposites', false);
+          missed = true; softX(el); wobble(el); nudge.miss();
+          // the matching picture is the natural mix-up, so the robot explains it (tapping it again doesn't start the line over)
+          if (c.o === p && !explaining) { roboSay(`That's ${now.toLowerCase()} too! What's the opposite?`); explaining = true; }
+          return;
+        }
         done = true; nudge.stop(); if (!missed && !nudge.helped) adjustSkill('opposites', true);
         el.classList.add('right'); yay(); cheer();
         stage.querySelector('.opp').classList.toggle('b', !side);   // the robot acts it out
         const say = `${want}! ${want} is the opposite of ${now.toLowerCase()}!`;
         // wait for both the voice and the robot, so the change can be seen with the sound off too
-        thenNext(fin => { let left = 2; const one = () => { if (!--left) fin(); }; speak(say, one); setTimeout(one, 2000); }, 2500 + say.length * 130, setT, next);
+        thenNext(fin => { let left = 2; const one = () => { if (!--left) fin(); }; roboSay(say, one, false); setTimeout(one, 2000); }, 2500 + say.length * 130, setT, next);
       }
       ask();
     }
