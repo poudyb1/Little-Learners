@@ -437,6 +437,7 @@
 
   /* Opposites: every picture is one SVG with two sides. Adding the class "b" moves it to the opposite side. */
   body.bg-opposites { background: linear-gradient(90deg, #fff0b8 0%, #ffe3ec 50%, #d5deff 100%); }
+  body.bg-opposites main { max-width: 1180px; }
   .oppwrap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
   .oppwrap.wide { flex-direction: row; gap: 18px; }
   .oppmain { display: flex; flex-direction: column; align-items: center; gap: 12px; }
@@ -467,7 +468,7 @@
   /* a small phone held sideways with the browser bars showing: pictures only, since the voice says the words */
   @media (max-height: 280px) {
     .oppswitch, .robopick .lbl { display: none; }
-    html body.bg-opposites main { padding-top: 0; } html body.bg-opposites .tabs { margin-bottom: 0; }
+    html body.bg-opposites main { padding-top: 10px; }
     .roboask { font-size: 18px; margin-bottom: 4px; }
     .roboask .say { padding: 3px 12px; }
   }
@@ -1068,7 +1069,8 @@
     shapes: () => [['quiz', '🎮', 'Quiz', '🎮 Quiz', TOPICS.shapes.color, () => TOPICS.shapes.quiz ? TOPICS.shapes.quiz() : quiz('shapes')],
       ['sorter', '🧩', 'Sorter', '🧩 Shape Sorter', '#ff6b9a', () => shapeSorter()], ['hunt', '🔍', 'Hunt', '🔍 Shape Hunt', '#20c997', () => shapeHunt()]],
     animals: () => [['quiz', '🎮', 'Quiz', '🎮 Quiz', TOPICS.animals.color, () => TOPICS.animals.quiz ? TOPICS.animals.quiz() : quiz('animals')], ['homes', '🏡', 'Homes', '🏡 Animal Homes', '#ff6b9a', () => animalHomes()]],
-    spelling: () => [['build', '🫧', 'Build', '', '', () => buildWord()], ['read', '👀', 'Read', '', '', () => readIt()], ['quiz', '🎮', 'Quiz', '', '', () => spellQuiz()]]
+    spelling: () => [['build', '🫧', 'Build', '', '', () => buildWord()], ['read', '👀', 'Read', '', '', () => readIt()], ['quiz', '🎮', 'Quiz', '', '', () => spellQuiz()]],
+    opposites: () => [['switch', '👆', 'Switch', '', '', () => oppositeSwitch()], ['robot', '🤖', 'Robot Quiz', '', '', () => oppositeRobot()]]
   };
   let nav = null;   // { topic, mode } while inside a topic; null on home and in the extra games
   const modesOf = key => (!TOPICS[key] || TOPICS[key].spelling ? [] : [['cards', TOPICS[key].pics[0], 'Cards', '', '', () => topic(key)]]).concat(MODES[key] ? MODES[key]() : []);
@@ -2474,14 +2476,12 @@
     return `<svg class="opp robot${night}${b ? ' b' : ''}" viewBox="0 0 400 300" aria-hidden="true">${art}</svg>`;
   }
 
-  const OPP_MODES = [['switch', '👆 Switch', () => oppositeSwitch()], ['robot', '🤖 Robot Quiz', () => oppositeRobot()]];
   function oppScreen(mode, fit, ...kids) {
-    screen('opposites',
-      h('div', { class: 'tabs' }, OPP_MODES.map(([m, label, open]) => h('button', { class: 'tab' + (m === mode ? ' on' : ''), onclick: open }, label))),
-      ...kids);
+    nav = { topic: 'opposites', mode };   // its two games are in the top bar
+    screen('opposites', ...kids);
     fit(); addEventListener('resize', fit);
   }
-  // The room left for a game under the buttons, so it always fits one screen.
+  // The room left for a game under the top bar, so it always fits one screen.
   function oppRoom(el) {
     const cs = getComputedStyle(app);
     return { W: app.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H: innerHeight - el.getBoundingClientRect().top - scrollY - parseFloat(cs.paddingBottom) - 10 };
@@ -2510,7 +2510,7 @@
       const from = word(); side = !side; flips++;
       big.querySelector('.opp').classList.toggle('b', side); sw.classList.toggle('b', side); big.setAttribute('aria-label', word());
       big.classList.remove('pop'); void big.offsetWidth; big.classList.add('pop');
-      tone(side ? [660, 440] : [440, 660], 0.08);
+      tone(side ? [660, 440] : [440, 660], 0.08); stillGoing(900);
       speak(flips === 1 ? `${word()}! ${word()} is the opposite of ${from.toLowerCase()}!` : `${word()}!`);
     }
     function fit() {
@@ -2518,7 +2518,7 @@
       wrap.classList.toggle('wide', wide);
       const { W, H } = oppRoom(wrap), n = OPPOSITES.length, swH = sw.offsetHeight ? sw.offsetHeight + 17 : 0;
       const cols = wide && H > 200 ? 2 : 4, rows = Math.ceil(n / cols);
-      const tw = wide ? Math.min(150, ((H - gap * (rows - 1)) / rows - 6) * 4 / 3 + 6) : Math.min(150, (W - gap * 3) / 4, ((H * 0.36 - gap) / rows - 6) * 4 / 3 + 6);
+      const tw = wide ? Math.min(170, W * 0.4 / cols, ((H - gap * (rows - 1)) / rows - 6) * 4 / 3 + 6) : Math.min(150, (W - gap * 3) / 4, ((H * 0.36 - gap) / rows - 6) * 4 / 3 + 6);
       strip.style.gridTemplateColumns = `repeat(${cols}, auto)`;
       strip.style.setProperty('--tw', Math.floor(tw) + 'px');
       const room = wide ? { w: W - cols * tw - gap * (cols - 1) - 18, h: H - swH - 7 } : { w: W, h: H - swH - 7 - 12 - rows * ((tw - 6) * 0.75 + 6) - gap * (rows - 1) - 6 };
