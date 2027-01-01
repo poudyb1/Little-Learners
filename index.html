@@ -304,10 +304,14 @@
   .dotboard { cursor: pointer; touch-action: none; }
   .dotboard .dot { fill: #fff; stroke: var(--ink); stroke-width: 1.2; transition: opacity .6s; }
   .dotboard .dot.on { fill: #4c6ef5; }
+  .dotboard .num.small { font-size: 8.4px; }
   .dotboard .num { font: bold 10px "Baloo 2", "Comic Sans MS", sans-serif; fill: var(--ink); pointer-events: none; transition: opacity .6s; }
   .dotboard .dot.on + .num { fill: #fff; }
   .dotboard.done .dot, .dotboard.done .num { opacity: 0; }
   .dotboard .dot.glow { animation: dotglow 1.2s ease-in-out infinite; }
+  .dotboard .dot.flip, .dotboard .num.flip { transform-box: fill-box; transform-origin: center; animation: dotflip .5s ease-in-out; }
+  .dotboard .dot.flip { fill: #ffe066; stroke-width: 1.8; }
+  @keyframes dotflip { 0% { transform: scaleX(1); } 50% { transform: scaleX(0) scale(1.3); } 100% { transform: scaleX(1); } }
   @keyframes dotglow { 0%,100% { fill: #fff; } 50% { fill: #ffe066; stroke-width: 2.4; } }
   /* Shape Sorter */
   .sorter { max-width: 620px; margin: 6px auto 0; padding: clamp(14px, 4vw, 24px); border: 5px solid var(--ink); border-radius: 28px; box-shadow: 0 8px 0 var(--ink);
@@ -2213,7 +2217,9 @@
   // ---------- Dot Connect ----------
   // Tap the dots 1, 2, 3... in order to draw a hidden picture, which then comes to life. Typing the next number works too.
   // The numbers sit inside big dots, and fade away when the picture is done. Every picture comes up once before any repeat.
-  // Dots are on a 100 x 100 board, at most 9 per picture (one key each), and at least 16 apart so the big dots don't touch.
+  // After the last number, dot 1 flips to the next number (8 after 7) and the kid taps it to close the shape themselves.
+  // Dots are on a 100 x 100 board and at least 13 apart (16 on the small pictures, whose dots are bigger). Pictures
+  // have 4 to 15 dots; two-digit numbers can be typed.
   const DOT_PICS = [
     { name: 'diamond', emoji: '💎', color: '#66d9e8', go: 'grow', pts: [[50, 8], [88, 50], [50, 92], [12, 50]] },
     { name: 'house', emoji: '🏠', color: '#ffa94d', go: 'grow', pts: [[22, 90], [22, 46], [50, 14], [78, 46], [78, 90]] },
@@ -2228,11 +2234,33 @@
     { name: 'pine tree', emoji: '🌲', color: '#40c057', go: 'grow', pts: [[50, 6], [78, 48], [62, 48], [86, 84], [14, 84], [38, 48], [22, 48]] },
     { name: 'arrow', emoji: '➡️', color: '#ff8787', go: 'grow', pts: [[10, 40], [55, 40], [55, 18], [92, 50], [55, 82], [55, 60], [10, 60]] },
     { name: 'cat', emoji: '🐱', color: '#ffc078', go: 'grow', face: 'cat', pts: [[14, 42, 4, 70], [16, 6], [40, 22], [60, 22, 50, 18], [84, 6], [86, 42], [74, 80, 96, 68], [50, 92, 68, 94], [26, 80, 32, 94]] },
+    // Bigger pictures (10 to 15 dots) are drawn smooth: the line curves through the dots. A point written [x, y, 1] is a corner.
+    { name: 'car', emoji: '🚗', color: '#ff6b6b', go: 'walk', face: 'car', smooth: true, pts: [[6, 72, 1], [6, 54], [18, 46], [32, 44, 1], [40, 28], [54, 22], [68, 26], [78, 42, 1], [92, 46], [100, 58], [100, 72, 1], [74, 74, 1], [34, 74, 1]] },
+    { name: 'whale', emoji: '🐳', color: '#4dabf7', go: 'walk', face: 'whale', smooth: true, pts: [[8, 60, 1], [10, 42], [26, 28], [48, 26], [68, 34], [82, 30], [84, 14, 1], [98, 22], [106, 8, 1], [96, 42], [82, 62], [60, 76], [34, 78], [16, 72]] },
+    { name: 'dinosaur', emoji: '🦕', color: '#8ce99a', go: 'walk', face: 'dino', smooth: true, pts: [[4, 18, 1], [18, 6], [32, 28], [50, 42], [76, 44], [106, 80, 1], [84, 70], [82, 94, 1], [66, 94, 1], [62, 74, 1], [40, 74, 1], [36, 94, 1], [22, 94, 1], [18, 50]] },
+    { name: 'ice cream', emoji: '🍦', color: '#fcc2d7', go: 'grow', face: 'icecream', smooth: true, pts: [[50, 98, 1], [62, 76], [74, 56, 1], [84, 44], [80, 28], [66, 14], [50, 10], [34, 14], [20, 28], [16, 44], [26, 56, 1], [38, 76]] },
+    { name: 'duck', emoji: '🦆', color: '#ffe066', go: 'walk', face: 'duck', smooth: true, pts: [[16, 44], [14, 26], [26, 12], [42, 14], [48, 30], [46, 44, 1], [68, 48], [88, 44], [100, 32, 1], [98, 56], [86, 76], [62, 88], [38, 84], [20, 66]] },
+    { name: 'apple', emoji: '🍎', color: '#ff6b6b', go: 'grow', face: 'apple', smooth: true, pts: [[50, 26, 1], [64, 18], [80, 18], [94, 30], [98, 50], [92, 72], [78, 88], [62, 90], [38, 90], [22, 88], [8, 72], [2, 50], [6, 30], [20, 18], [36, 18]] },
+    { name: 'moon', emoji: '🌙', color: '#ffe066', go: 'grow', face: 'moon', smooth: true, pts: [[62, 6, 1], [42, 10], [24, 22], [12, 40], [10, 60], [20, 78], [38, 92], [60, 96, 1], [48, 80], [38, 64], [36, 46], [42, 28]] },
+    { name: 'mushroom', emoji: '🍄', color: '#fa5252', go: 'grow', face: 'mushroom', smooth: true, pts: [[36, 92, 1], [36, 75], [36, 58, 1], [6, 56, 1], [10, 36], [26, 18], [50, 10], [74, 18], [90, 36], [94, 56, 1], [64, 58, 1], [64, 75], [64, 92, 1]] },
     { name: 'butterfly', emoji: '🦋', color: '#b197fc', go: 'fly', face: 'butterfly', pts: [[50, 32, 34, 8], [84, 8, 64, 8], [92, 40, 102, 18], [60, 50, 80, 50], [80, 86, 88, 62], [50, 70, 70, 92], [20, 86, 30, 92], [40, 50, 12, 62], [8, 40, 20, 50], [16, 8, -2, 18]] }
   ];
   function aliveEl(emoji, kind) { const el = h('div', { class: 'alive ' + kind }, emoji); document.body.append(el); setTimeout(() => el.remove(), 3400); }
+  // Pictures come in a random order, small and big mixed, from the very first one (this game doesn't start easy).
+  // The bag lives across visits, so leaving and coming back carries on through it, and the last picture seen is
+  // remembered so the next visit (even after a reload) never opens on it again.
+  let dotBag = [];
+  function nextPic() {
+    if (!dotBag.length) {
+      const lastName = localStorage.getItem('ll_dot_last');
+      dotBag = shuffle(DOT_PICS);
+      if (dotBag[0].name === lastName) dotBag.push(dotBag.shift());
+    }
+    const pic = dotBag.shift();
+    localStorage.setItem('ll_dot_last', pic.name);
+    return pic;
+  }
   function dotConnect() {
-    const nextPic = bagOf(DOT_PICS);
     let timer;
     const setT = t => { clearTimeout(timer); timer = t; };
     function next() {
@@ -2240,8 +2268,15 @@
       const pts = pic.pts;
       let at = 0;   // how many dots are joined so far
       // the path through the first k dots (k = pts.length + 1 closes it), with curves where a dot asks for one
-      const seg = q => q.length > 2 ? `Q${q[2]},${q[3]} ${q[0]},${q[1]}` : `L${q[0]},${q[1]}`;
-      const pathTo = k => `M${pts[0][0]},${pts[0][1]} ` + pts.slice(1, Math.min(k, pts.length)).map(seg).join(' ') + (k > pts.length ? ' ' + seg(pts[0]) + ' Z' : '');
+      const N = pts.length, P = i => pts[(i + N) % N];
+      // smooth pictures: a curve from dot i-1 to dot i that flows through its neighbours (Catmull-Rom), sharp at corners
+      const tan = i => P(i)[2] === 1 ? [0, 0] : [(P(i + 1)[0] - P(i - 1)[0]) / 6, (P(i + 1)[1] - P(i - 1)[1]) / 6];
+      const r1 = v => Math.round(v * 10) / 10;
+      const seg = pic.smooth
+        ? i => { const a = P(i - 1), b = P(i), ta = tan(i - 1), tb = tan(i); return `C${r1(a[0] + ta[0])},${r1(a[1] + ta[1])} ${r1(b[0] - tb[0])},${r1(b[1] - tb[1])} ${b[0]},${b[1]}`; }
+        : i => { const q = P(i); return q.length > 2 ? `Q${q[2]},${q[3]} ${q[0]},${q[1]}` : `L${q[0]},${q[1]}`; };
+      const pathTo = k => `M${pts[0][0]},${pts[0][1]} ` + pts.slice(1, Math.min(k, N)).map((_, j) => seg(j + 1)).join(' ') + (k > N ? ' ' + seg(N) + ' Z' : '');
+      const big = N > 9, R = big ? 6.2 : 7.5;
       const FACES = { cat: `<g class="face"><circle cx="36" cy="50" r="5" fill="#3b2f63"/><circle cx="64" cy="50" r="5" fill="#3b2f63"/>
         <path d="M46 62 L54 62 L50 67 Z" fill="#e64980"/><path d="M50 67 Q44 74 40 70 M50 67 Q56 74 60 70" stroke="#3b2f63" stroke-width="1.6" fill="none"/>
         <path d="M30 64 L12 60 M30 68 L12 70 M70 64 L88 60 M70 68 L88 70" stroke="#3b2f63" stroke-width="1.4"/></g>`,
@@ -2255,41 +2290,92 @@
           <circle cx="28" cy="34" r="6" fill="#e599f7"/><circle cx="72" cy="34" r="6" fill="#e599f7"/><circle cx="34" cy="74" r="4.5" fill="#e599f7"/><circle cx="66" cy="74" r="4.5" fill="#e599f7"/></g>`,
         star: `<g class="face"><circle cx="43" cy="49" r="3" fill="#3b2f63"/><circle cx="57" cy="49" r="3" fill="#3b2f63"/>
           <path d="M44 57 Q50 63 56 57" stroke="#3b2f63" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="38" cy="56" r="2.6" fill="#ff8787" opacity=".6"/><circle cx="62" cy="56" r="2.6" fill="#ff8787" opacity=".6"/></g>`,
+        car: `<g class="face"><path d="M42 30 L62 30 L72 46 L34 46 Z" fill="#d0ebff" stroke="#3b2f63" stroke-width="1.4"/><line x1="52" y1="30" x2="52" y2="46" stroke="#3b2f63" stroke-width="1.4"/>
+          <circle cx="28" cy="74" r="10" fill="#3b2f63"/><circle cx="28" cy="74" r="4" fill="#ced4da"/><circle cx="76" cy="74" r="10" fill="#3b2f63"/><circle cx="76" cy="74" r="4" fill="#ced4da"/>
+          <circle cx="92" cy="60" r="3" fill="#ffe066"/></g>`,
+        whale: `<g class="face"><circle cx="26" cy="48" r="3.4" fill="#3b2f63"/><path d="M16 60 Q30 68 42 58" stroke="#3b2f63" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <path d="M40 26 Q36 12 30 8 M40 26 Q42 10 48 6" stroke="#74c0fc" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="33" cy="56" r="2.8" fill="#f783ac" opacity=".5"/></g>`,
+        dino: `<g class="face"><circle cx="17" cy="14" r="2.6" fill="#3b2f63"/><path d="M8 20 Q12 23 16 21" stroke="#3b2f63" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+          <circle cx="56" cy="54" r="4" fill="#51cf66"/><circle cx="72" cy="56" r="3.4" fill="#51cf66"/><circle cx="42" cy="58" r="3" fill="#51cf66"/></g>`,
+        icecream: `<g class="face"><path d="M36 56 L62 80 M64 56 L40 80 M44 52 L68 72 M56 52 L32 72" stroke="#e8590c" stroke-width="1.2" opacity=".6"/>
+          <path d="M28 50 L72 50 L50 92 Z" fill="#ffc078" opacity=".85"/><path d="M38 56 L60 80 M62 56 L42 80" stroke="#e8590c" stroke-width="1.2"/>
+          <circle cx="50" cy="6" r="6" fill="#e03131"/><path d="M50 0 Q54 -6 58 -6" stroke="#2b8a3e" stroke-width="1.5" fill="none"/>
+          <circle cx="42" cy="32" r="2.6" fill="#3b2f63"/><circle cx="58" cy="32" r="2.6" fill="#3b2f63"/><path d="M45 38 Q50 42 55 38" stroke="#3b2f63" stroke-width="1.5" fill="none" stroke-linecap="round"/></g>`,
+        mushroom: `<g class="face"><circle cx="28" cy="38" r="6" fill="#fff"/><circle cx="52" cy="24" r="5" fill="#fff"/><circle cx="74" cy="38" r="6" fill="#fff"/><circle cx="50" cy="46" r="3.5" fill="#fff"/>
+          <rect x="34" y="57" width="32" height="35" fill="#fff4e6"/><circle cx="44" cy="70" r="2.4" fill="#3b2f63"/><circle cx="56" cy="70" r="2.4" fill="#3b2f63"/>
+          <path d="M46 77 Q50 80 54 77" stroke="#3b2f63" stroke-width="1.4" fill="none" stroke-linecap="round"/></g>`,
+        duck: `<g class="face"><path d="M15 30 L-2 36 L15 42 Z" fill="#ff922b" stroke="#3b2f63" stroke-width="1.2"/><circle cx="28" cy="24" r="3" fill="#3b2f63"/>
+          <path d="M44 56 Q62 48 80 58 Q64 72 46 64" fill="#fcc419" stroke="#3b2f63" stroke-width="1.2"/></g>`,
+        apple: `<g class="face"><path d="M50 26 Q50 14 56 4" stroke="#8d5524" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M54 12 Q66 2 76 8 Q66 18 54 12 Z" fill="#51cf66"/>
+          <circle cx="38" cy="50" r="3.2" fill="#3b2f63"/><circle cx="62" cy="50" r="3.2" fill="#3b2f63"/><path d="M42 60 Q50 67 58 60" stroke="#3b2f63" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <ellipse cx="30" cy="36" rx="5" ry="8" fill="#fff" opacity=".35"/></g>`,
         heart: `<g class="face"><circle cx="38" cy="42" r="3.6" fill="#3b2f63"/><circle cx="62" cy="42" r="3.6" fill="#3b2f63"/>
           <path d="M42 54 Q50 62 58 54" stroke="#3b2f63" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="31" cy="52" r="3.4" fill="#e64980" opacity=".5"/><circle cx="69" cy="52" r="3.4" fill="#e64980" opacity=".5"/></g>` };
       const board = h('div', { html: `<svg class="dotboard" viewBox="-10 -10 120 120">
         <path class="shape" d="${pathTo(pts.length + 1)}" fill="${pic.color}"/>
         ${pic.face ? FACES[pic.face] : ''}
         <path class="line" d="${pathTo(1)}"/>
-        ${pts.map((q, i) => `<circle class="dot d${i}" cx="${q[0]}" cy="${q[1]}" r="7.5"/><text class="num" x="${q[0]}" y="${q[1] + 3.6}" text-anchor="middle">${i + 1}</text>`).join('')}</svg>` }).firstChild;
+        ${pts.map((q, i) => `<circle class="dot d${i}" cx="${q[0]}" cy="${q[1]}" r="${R}"/><text class="num${big ? ' small' : ''}" x="${q[0]}" y="${q[1] + (big ? 3 : 3.6)}" text-anchor="middle">${i + 1}</text>`).join('')}</svg>` }).firstChild;
       const reveal = h('div', { class: 'dotreveal' });
       screen('numbers', h('h2', {}, 'Dot Connect'), h('p', { class: 'sub' }, 'Tap the dots: 1, 2, 3…'), board, reveal);
       const line = board.querySelector('.line');
       const dotEl = i => board.querySelector('.d' + i);
-      const nudge = nudger(() => at < pts.length ? dotEl(at) : null, 8000);
+      const last = pts.length + 1;   // the closing number: dot 1 turns into it
+      // at counts the dots joined: 0..pts.length, then the closing tap makes it pts.length + 1
+      const want = () => at < pts.length ? at : at === pts.length ? 0 : -1;   // which dot is next
+      const nudge = nudger(() => want() >= 0 ? dotEl(want()) : null, 8000);
       const tap = (i, tapped) => {
-        if (at >= pts.length || i < at) return;
-        if (i !== at) { if (tapped) { softX(dotEl(i)); nudge.miss(); } return; }
-        dotEl(i).classList.add('on'); at++;
-        line.setAttribute('d', pathTo(at === pts.length ? at + 1 : at));
+        const w = want();
+        if (w < 0) return;
+        if (i !== w) { if (tapped && (at === pts.length || i > at)) { softX(dotEl(i)); nudge.miss(); } return; }
+        at++;
         tone([440 + at * 70], 0.08);
-        if (at < pts.length) speak(at <= 10 ? NUM_WORDS[at] || 'ten' : String(at));   // count along, but not the last dot, so the number isn't tied to the picture
-        if (at < pts.length) { nudge.step(8000); return; }
+        if (at < last) {
+          dotEl(i).classList.add('on');
+          line.setAttribute('d', pathTo(at));
+          speak(NUM_WORDS[at] || String(at));   // count along
+          if (at === pts.length) {
+            // dot 1 flips over and becomes the next number, so the kid closes the shape
+            const d0 = dotEl(0), n0 = d0.nextElementSibling;
+            setTimeout(() => {
+              if (board.classList.contains('done')) return;
+              d0.classList.remove('on'); d0.classList.add('flip'); n0.classList.add('flip');
+              setTimeout(() => { n0.textContent = last; }, 250);
+              tone([660, 880], 0.06);
+            }, 450);
+          }
+          nudge.step(8000); return;
+        }
+        // the closing tap: the last line draws back to the start
+        dotEl(0).classList.add('on');
+        line.setAttribute('d', pathTo(last));
         nudge.stop();
         board.classList.add('done'); yay(); cheer();
         setTimeout(() => { reveal.innerHTML = ''; reveal.append(h('span', {}, pic.emoji)); aliveEl(pic.emoji, pic.go); }, 500);
-        thenNext(done => setTimeout(() => speak(`You made ${aan(pic.name)}!`, () => setTimeout(done, 1500)), 700), 9000, setT, next);
+        // say the closing number, then "You made a rocket!" as the picture comes to life
+        thenNext(done => speak(NUM_WORDS[last] || String(last), () => setTimeout(() => speak(`You made ${aan(pic.name)}!`, () => setTimeout(done, 1500)), 250)), 11000, setT, next);
       };
       // A tap goes to the nearest dot, if it's close enough, so big fingers on small screens still hit the right one.
       board.addEventListener('pointerdown', e => {
         e.preventDefault();
         const m = board.getScreenCTM(); if (!m) return;
         const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-        let best = -1, bestD = 13;
+        let best = -1, bestD = big ? 11 : 13;
         pts.forEach((q, i) => { const d = Math.hypot(q[0] - p.x, q[1] - p.y); if (d < bestD) { bestD = d; best = i; } });
         if (best >= 0) tap(best, true);
       });
-      keyHandler = k => { if (/^[1-9]$/.test(k) && +k === at + 1) { tap(at, false); return true; } };
+      // Typing the next number works, two-digit ones too: "1" then "2" for 12. Any other key does nothing.
+      let typed = '', typedAt = 0;
+      keyHandler = k => {
+        if (!/^[0-9]$/.test(k) || want() < 0) return;
+        const goal = String(at + 1);
+        if (Date.now() - typedAt > 2000) typed = '';
+        typed += k; typedAt = Date.now();
+        if (typed === goal) { typed = ''; tap(want(), false); return true; }
+        if (!goal.startsWith(typed)) typed = goal.startsWith(k) ? k : '';
+        if (typed === goal) { typed = ''; tap(want(), false); return true; }
+        return true;
+      };
       speak(`Tap the dots in order. Start with one!`);
     }
     next();
