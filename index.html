@@ -384,6 +384,22 @@
   .dock { position: absolute; left: 0; top: 52px; width: 118px; height: 16px; background: #a0522d; border-bottom: 4px solid #6b3410; border-radius: 0 6px 6px 0; }
   .angler { position: absolute; left: 14px; top: 2px; font-size: 50px; line-height: 1; transition: transform .2s; }
   .angler.happy { animation: cardpop .5s 2; }
+  .reelh { position: absolute; left: 84px; top: 22px; width: 40px; height: 40px; pointer-events: none; z-index: 2; }
+  .reelh .crank { transform-origin: 20px 20px; transform-box: view-box; }
+  .reelh.wiggle { animation: reelwig .5s ease-in-out infinite; }
+  .reelh.wiggle .crank { animation: crankwig .5s ease-in-out infinite; }
+  .reelh.spin .crank { animation: crankspin .35s linear infinite; }
+  @keyframes reelwig { 0%,100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.25) rotate(-10deg); } }
+  @keyframes crankwig { 0%,100% { transform: rotate(-40deg); } 50% { transform: rotate(40deg); } }
+  @keyframes crankspin { to { transform: rotate(360deg); } }
+  .bigfish { position: absolute; z-index: 4; pointer-events: none; animation: bigin .55s cubic-bezier(.3,1.6,.5,1) forwards, bigwig 1s .55s ease-in-out infinite; }
+  .bigfish .fish { position: static; will-change: auto; transform: none !important; opacity: 1 !important; width: 100% !important; height: 100% !important; }
+  .bigfish.bye { animation: bigout .4s ease-in forwards; }
+  @keyframes bigin { from { transform: scale(.4); } to { transform: scale(var(--s)); } }
+  @keyframes bigwig { 0%,100% { transform: scale(var(--s)) rotate(-5deg); } 50% { transform: scale(var(--s)) rotate(5deg); } }
+  @keyframes bigout { from { transform: scale(var(--s)); opacity: 1; } to { transform: scale(.2); opacity: 0; } }
+  .drop { position: absolute; z-index: 5; font-size: 30px; line-height: 1; pointer-events: none; translate: -50% -50%; animation: drop 1s ease-out forwards; }
+  @keyframes drop { from { transform: translate(0, 0) scale(.5); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(1.1); opacity: 0; } }
   .rodsvg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 2; }
   .rodsvg .bob { animation: bobfloat 1.6s ease-in-out infinite; transform-box: fill-box; }
   @keyframes bobfloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
@@ -1068,33 +1084,60 @@
       const rod = h('div', { html: `<svg class="rodsvg"><path class="rod" d="M44 40 Q ${tip.x * 0.6} ${tip.y + 4} ${tip.x} ${tip.y}" stroke="#8d5524" stroke-width="5" stroke-linecap="round" fill="none"/>
         <line class="fline" x1="${tip.x}" y1="${tip.y}" x2="${tip.x}" y2="${water}" stroke="#495057" stroke-width="1.8"/>
         <g><g class="bob"><circle cx="${tip.x}" cy="${water + 2}" r="9" fill="#fff" stroke="#3b2f63" stroke-width="2"/><path d="M${tip.x - 9} ${water + 2} a9 9 0 0 1 18 0z" fill="#fa5252"/></g></g></svg>` }).firstChild;
-      sea.append(h('div', { class: 'dock' }), kid, rod);
+      // the reel handle by the kid: it wiggles when a fish bites and spins while reeling
+      const reelEl = h('div', { class: 'reelh', html: '<svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="15" fill="#ffd43b" stroke="#3b2f63" stroke-width="3"/><circle cx="20" cy="20" r="4" fill="#3b2f63"/><g class="crank"><line x1="20" y1="20" x2="20" y2="4" stroke="#3b2f63" stroke-width="4" stroke-linecap="round"/><circle cx="20" cy="4" r="4.5" fill="#fa5252" stroke="#3b2f63" stroke-width="2"/></g></svg>' });
+      sea.append(h('div', { class: 'dock' }), kid, rod, reelEl);
       const rodPath = rod.querySelector('.rod'), fline = rod.querySelector('.fline'), bob = rod.querySelector('.bob');
       let bx = tip.x, by = water;   // where the bobber floats
-      // Reel in a caught fish: the line drops onto it, then pulls it up out of the water to the rod.
-      const reel = f => {
+      // Reel in a caught fish, in tugs: it comes closer, wriggles back a little, comes closer again, then pops out of the
+      // water with a splash (about 2.5 s). landed() runs when it reaches the dock.
+      const REEL = [[0, 0], [600, .34], [850, .27], [1400, .64], [1650, .57], [2250, 1]];
+      const reelAt = t => { for (let i = 1; i < REEL.length; i++) if (t <= REEL[i][0]) { const [t0, p0] = REEL[i - 1], [t1, p1] = REEL[i], k = (t - t0) / (t1 - t0); return p0 + (p1 - p0) * k * k * (3 - 2 * k); } return 1; };
+      const reel = (f, landed) => {
         const fw = f.el.offsetWidth, fh = f.el.offsetHeight, sx = f.x, sy = f.cy;
         // the hook goes in the fish's mouth: the front of the fish, on the side it swims toward
         const mx = f.dir * fw * 0.43, my = fh * 0.06;
-        const ex = tip.x - fw / 2 - mx * Math.cos(20 * Math.PI / 180), ey = tip.y + 26, t0 = performance.now();
-        kid.classList.add('happy'); bob.style.display = 'none';
+        const ex = tip.x - fw / 2 - mx * Math.cos(20 * Math.PI / 180), ey = tip.y + 26;
+        kid.classList.add('happy'); bob.style.display = 'none'; reelEl.classList.remove('wiggle'); reelEl.classList.add('spin');
+        let vt = 0, last = performance.now(), popped = false, clickAt = 0;
         const anim = now => {
           if (gen !== screenGen) return;
-          const t = now - t0, k = Math.max(0, Math.min(1, (t - 350) / 900)), e = 1 - Math.pow(1 - k, 3);
-          const x = sx + (ex - sx) * e, y = sy + (ey - sy) * e - Math.sin(k * Math.PI) * 30;
-          const rot = -f.dir * 20 * e + (t > 1250 ? Math.sin(t / 55) * 10 : 0);   // nose tips up toward the rod
-          f.el.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg)`;
+          vt += Math.min(50, now - last); last = now;
+          const t = vt, e = reelAt(t), lk = Math.min(1, t / 300);
+          if (t - clickAt > 95) { clickAt = t; tone([1300 + Math.random() * 300], 0.018); }   // the reel clicks
+          const tug = e < 1 ? Math.sin(t / 45) * 7 * (1 - e) : 0;
+          const x = sx + (ex - sx) * e, y = sy + (ey - sy) * e - Math.sin(e * Math.PI) * 24;
+          const rot = -f.dir * 20 * e + Math.sin(t / 55) * 10;   // wriggling, nose tipping up toward the rod
+          f.el.style.transform = `translate(${x + tug}px, ${y}px) rotate(${rot}deg)`;
+          if (!popped && y + fh / 2 < water + 6) { popped = true; splash(x + fw / 2, water + 4, true); splash(x + fw / 2 - 18, water + 2); tone([500, 700], 0.05); }
           const ra = rot * Math.PI / 180;
-          const hx = x + fw / 2 + mx * Math.cos(ra) - my * Math.sin(ra), hy = y + fh / 2 + mx * Math.sin(ra) + my * Math.cos(ra), lk = Math.min(1, t / 350);
-          const bend = Math.sin(Math.min(1, t / 700) * Math.PI / 2) * (1 - e * 0.6) * 22;   // the rod bends while it pulls
+          const hx = x + tug + fw / 2 + mx * Math.cos(ra) - my * Math.sin(ra), hy = y + fh / 2 + mx * Math.sin(ra) + my * Math.cos(ra);
+          const bend = (1 - e * 0.7) * (18 + Math.sin(t / 70) * 6);   // the rod bends and shakes while it pulls
           const tx = tip.x, ty = tip.y + bend;
           rodPath.setAttribute('d', `M44 40 Q ${tip.x * 0.6} ${tip.y + 4 + bend * 0.4} ${tx} ${ty}`);
           fline.setAttribute('x1', tx); fline.setAttribute('y1', ty);
           fline.setAttribute('x2', bx + (hx - bx) * lk); fline.setAttribute('y2', by + (hy - by) * lk);
-          if (t > 1900) f.el.style.opacity = Math.max(0, 1 - (t - 1900) / 500);
-          if (t < 2400) requestAnimationFrame(anim);
+          if (t < REEL[REEL.length - 1][0]) return requestAnimationFrame(anim);
+          reelEl.classList.remove('spin');
+          rodPath.setAttribute('d', `M44 40 Q ${tip.x * 0.6} ${tip.y + 4} ${tip.x} ${tip.y}`);
+          fline.setAttribute('x1', tip.x); fline.setAttribute('y1', tip.y);
+          landed();
         };
         requestAnimationFrame(anim);
+      };
+      // The reward: the caught fish grows big in the middle of the water with a wiggle and splashes, then shrinks away.
+      const showBig = f => {
+        const big = f.el.cloneNode(true);
+        big.classList.remove('caught', 'glow'); big.removeAttribute('style'); big.style.cssText = f.el.style.cssText.replace(/transform:[^;]*;?|opacity:[^;]*;?/g, '');
+        const fw = f.el.offsetWidth, fh = f.el.offsetHeight, sc = Math.min(W * 0.7 / fw, (H + 40) * 0.62 / fh, 3.2);
+        const wrap = h('div', { class: 'bigfish', style: `left:${W / 2 - fw / 2}px;top:${(H + 40) / 2 - fh / 2}px;width:${fw}px;height:${fh}px;--s:${sc}` }, big);
+        f.el.style.opacity = '0'; sea.append(wrap);
+        for (let i = 0; i < 7; i++) {
+          const a = i / 7 * Math.PI * 2, r = fw * sc * 0.45;
+          sea.append(Object.assign(h('div', { class: 'drop', style: `left:${W / 2}px;top:${(H + 40) / 2}px;--dx:${Math.cos(a) * r}px;--dy:${Math.sin(a) * r * 0.6}px` }, '💧'), {}));
+        }
+        setTimeout(() => sea.querySelectorAll('.drop').forEach(d => d.remove()), 1100);
+        return () => wrap.classList.add('bye');
       };
       const badge = Math.round(size * 0.56);
       let locked = false, missed = false, targetEl, busy = null, castN = 0;
@@ -1139,22 +1182,36 @@
         };
         requestAnimationFrame(fly);
       };
+      // One tap does it all: when the right fish bites (a splash, the fish tugs, the rod bends, the reel handle wiggles),
+      // it starts reeling in by itself a moment later. Taps meanwhile do nothing.
       const bite = f => {
         locked = true; nudge.stop(); f.mode = 'hooked';
         bob.classList.remove('nibble'); bob.classList.add('dunk'); splash(bx, by, true); tone([260, 200], 0.09);
         if (!missed && !nudge.helped) adjustSkill(key, true);
-        const auto = setTimeout(() => reelIn(f), 4000);   // if no one taps, it reels in by itself
-        stillGoing(4300);
-        hooked = () => { clearTimeout(auto); reelIn(f); };
-        timeUpHook = () => { if (gen === screenGen && hooked) hooked(); };
+        reelEl.classList.add('wiggle');
+        const t0 = performance.now(), bendRod = now => {   // the rod bends and jerks while the fish pulls
+          if (gen !== screenGen || f.caught) return;
+          const bend = 12 + Math.sin((now - t0) / 60) * 6, ty = tip.y + bend;
+          rodPath.setAttribute('d', `M44 40 Q ${tip.x * 0.6} ${tip.y + 4 + bend * 0.4} ${tip.x} ${ty}`);
+          fline.setAttribute('x1', tip.x); fline.setAttribute('y1', ty);
+          requestAnimationFrame(bendRod);
+        };
+        requestAnimationFrame(bendRod);
+        setTimeout(() => { if (gen === screenGen) splash(bx + 12, by); }, 350);
+        stillGoing(4000);
+        setTimeout(() => { if (gen === screenGen) reelIn(f); }, 700);
       };
-      let hooked = null;
       const reelIn = f => {
-        if (f.caught) return; hooked = null;
-        f.caught = true; f.el.classList.add('caught'); f.x = f.x; reel(f); stillGoing(1600);
-        yay(); cheer();
-        if (t.cheerPlay) thenNext(done => t.cheerPlay(it, done), 9000, setT, next);
-        else sayThenNext(t.after(it), setT, next);
+        if (f.caught) return;
+        reelEl.classList.remove('wiggle');
+        f.caught = true; f.el.classList.add('caught'); f.x = f.x; stillGoing(2700);
+        // the chime and the big fish come when it lands, not when the reeling starts; no confetti here, the fish is the prize
+        reel(f, () => {
+          yay(); const bye = showBig(f);
+          const after = () => { bye(); setT(setTimeout(next, 420)); };
+          if (t.cheerPlay) thenNext(done => t.cheerPlay(it, done), 9000, setT, after);
+          else sayThenNext(t.after(it), setT, after);
+        });
       };
       // an empty line comes back to the rod, ready for the next cast
       const reelBack = then => {
@@ -1191,7 +1248,6 @@
       };
       sea.addEventListener('pointerdown', e => {
         e.preventDefault();
-        if (hooked) return hooked();
         if (locked || busy) return;
         const r = sea.getBoundingClientRect();
         cast(e.clientX - r.left - 4, e.clientY - r.top - 4);
@@ -1212,7 +1268,8 @@
             else { f.x += (gx - f.x) / d * sp; f.cy += (gy - f.cy) / d * sp; }
           } else if (f.mode === 'nibble' || f.mode === 'hooked' || f.mode === 'shake') {
             const sh = f.mode === 'shake';
-            f.el.style.transform = `translate(${f.x + Math.sin(f.ph * (f.mode === 'hooked' ? 40 : sh ? 30 : 14)) * (sh ? 6 : 3)}px, ${f.cy}px)` + (sh ? ` rotate(${Math.sin(f.ph * 30) * 12}deg)` : '');
+            const hk = f.mode === 'hooked';   // a hooked fish tugs hard on the line
+            f.el.style.transform = `translate(${f.x + Math.sin(f.ph * (hk ? 32 : sh ? 30 : 14)) * (sh ? 6 : hk ? 9 : 3)}px, ${f.cy + (hk ? Math.sin(f.ph * 19) * 5 : 0)}px)` + (sh || hk ? ` rotate(${Math.sin(f.ph * (hk ? 24 : 30)) * (hk ? 9 : 12)}deg)` : '');
             continue;
           } else {
             if (f.mode === 'flee') { f.fleeT = (f.fleeT || 0) + dt; if (f.fleeT > 1.2) { f.mode = null; f.fleeT = 0; } }
