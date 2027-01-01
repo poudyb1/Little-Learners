@@ -2606,7 +2606,7 @@
           if (!missed) adjustSkill('opposites', false);
           missed = true; softX(el); wobble(el); nudge.miss();
           // the matching picture is the natural mix-up, so the robot explains it (tapping it again doesn't start the line over)
-          if (c.o === p && !explaining) { roboSay(`That's ${now.toLowerCase()} too! What's the opposite?`); explaining = true; }
+          if (c.o === p && !explaining) { roboSay(`${line.replace('!', ' too!')} What's the opposite?`); explaining = true; }
           return;
         }
         done = true; nudge.stop(); if (!missed && !nudge.helped) adjustSkill('opposites', true);
