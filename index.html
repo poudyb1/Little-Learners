@@ -62,6 +62,7 @@
 
   main { position: relative; z-index: 1; max-width: 960px; margin: 0 auto; padding: 22px 18px 16px; }
   .hidden { display: none !important; }
+  body.ending main { pointer-events: none; }   /* play time is up: the last action finishes, nothing new starts */
   /* short screens (small phones, or Safari bars in landscape): tighter titles so each game still fits without scrolling */
   @media (max-height: 600px) {
     html body main { padding-top: 8px; padding-bottom: 4px; }
@@ -329,13 +330,10 @@
   .hunt .obj.found { animation: huntfound .5s ease-in-out 3; filter: drop-shadow(0 0 6px #ffd400); }
   @keyframes huntfound { 50% { transform: scale(1.15); } }
   /* Feed the Animals */
-  .feedpick { display: flex; justify-content: center; align-items: flex-end; gap: 6px; margin: 4px 0; }
-  .feedfood { font-size: clamp(40px, 10vw, 60px); animation: floaty 2.4s ease-in-out infinite; }
   .feedstage { position: relative; display: flex; flex-direction: column; align-items: center; margin: 0 auto 8px; width: fit-content; }
   .feedask { background: #fff; border: 3px solid var(--ink); border-radius: 22px; padding: 4px 16px; font: bold clamp(20px, 5vw, 28px) "Baloo 2", "Comic Sans MS", sans-serif; margin-bottom: 6px; position: relative; }
   .feedask::after { content: ""; position: absolute; left: 50%; bottom: -12px; margin-left: -8px; border: 8px solid transparent; border-top-color: var(--ink); }
   .feedanimal { width: clamp(150px, 26vh, 260px); height: clamp(150px, 26vh, 260px); font-size: clamp(120px, 21vh, 210px); line-height: 1; display: flex; align-items: center; justify-content: center; }
-  .feedanimal.small { width: clamp(110px, 18vh, 170px); height: clamp(110px, 18vh, 170px); font-size: clamp(90px, 15vh, 140px); }
   .feedanimal.chomp { animation: chomp .35s ease-in-out; }
   .feedanimal.dance { animation: dance .5s ease-in-out 5; }
   .feedanimal.burp { animation: burp .6s ease-in-out; }
@@ -346,12 +344,17 @@
   .feedcount.pop { animation: cardpop .35s; }
   .foodpile { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(6px, 2vw, 14px); max-width: 680px; margin: 0 auto; }
   .food { font-size: calc(var(--fs) * .8); width: var(--fs); height: var(--fs); line-height: var(--fs); text-align: center; cursor: grab; touch-action: none;
-          background: rgba(255,255,255,.6); border-radius: 50%; }
+          border-radius: 50%; background: radial-gradient(circle, #fff 56%, #efe9ff 58%, #efe9ff 62%, #fff 64%);
+          box-shadow: inset 0 0 0 3px #d9ccff, 0 3px 0 rgba(59,47,99,.15); }   /* each piece sits on its own plate */
   .feeddone { display: block; margin: 14px auto 0; font: bold clamp(22px, 5.5vw, 30px) "Baloo 2", "Comic Sans MS", sans-serif; color: #fff; background: #12b886;
               border: 4px solid var(--ink); border-radius: 26px; box-shadow: 0 5px 0 var(--ink); padding: 8px 28px; cursor: pointer; }
   .feeddone:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
   .feeddone:disabled { opacity: .5; }
-  .foodfly { position: fixed; z-index: 20; pointer-events: none; line-height: 1; display: flex; align-items: center; justify-content: center; }
+  .food.blue, .countrow span.blue { background: radial-gradient(circle, #a5d8ff 56%, #74c0fc 58%, #74c0fc 62%, #a5d8ff 64%); box-shadow: inset 0 0 0 3px #339af0, 0 3px 0 rgba(59,47,99,.15); border-radius: 50%; }
+  .countrow span.blue { padding: 0 .08em; }
+  .food.gone { pointer-events: none; cursor: default; }   /* the plate stays, empty, in its place, so the rest stay put */
+  .foodfly { position: fixed; z-index: 20; pointer-events: none; line-height: 1; display: flex; align-items: center; justify-content: center;
+             filter: drop-shadow(0 6px 6px rgba(59,47,99,.35)); will-change: transform; }
   .countrow { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 680px; margin: 0 auto; font-size: clamp(34px, 8vw, 54px); }
   .countrow span { display: inline-block; opacity: .55; transition: opacity .2s; }
   .countrow span.lit { opacity: 1; animation: litbounce .45s ease-out; }
@@ -361,10 +364,6 @@
   .countme { background: #7950f2; }
   .feednext { background: #ff922b; }
   /* Count It */
-  .countpick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; max-width: 460px; margin: 10px auto; }
-  .countpick button { font: bold clamp(24px, 6.5vw, 34px) "Baloo 2", "Comic Sans MS", sans-serif; color: var(--ink); background: #fff; border: 4px solid var(--ink);
-                      border-radius: 18px; box-shadow: 0 4px 0 var(--ink); padding: 6px 0; cursor: pointer; }
-  .countpick button.def { background: #ffe066; }
   .countgo { display: block; margin: 14px auto 0; font: bold clamp(24px, 6vw, 32px) "Baloo 2", "Comic Sans MS", sans-serif; color: #fff; background: #7950f2;
              border: 4px solid var(--ink); border-radius: 22px; box-shadow: 0 5px 0 var(--ink); padding: 8px 26px; cursor: pointer; }
   .counter { text-align: center; font: bold clamp(56px, 16vw, 96px) "Baloo 2", "Comic Sans MS", sans-serif; line-height: 1; color: #7950f2; min-height: 1em; }
@@ -397,6 +396,22 @@
   .dock { position: absolute; left: 0; top: 52px; width: 118px; height: 16px; background: #a0522d; border-bottom: 4px solid #6b3410; border-radius: 0 6px 6px 0; }
   .angler { position: absolute; left: 14px; top: 2px; font-size: 50px; line-height: 1; transition: transform .2s; }
   .angler.happy { animation: cardpop .5s 2; }
+  .reelh { position: absolute; left: 84px; top: 22px; width: 40px; height: 40px; pointer-events: none; z-index: 2; }
+  .reelh .crank { transform-origin: 20px 20px; transform-box: view-box; }
+  .reelh.wiggle { animation: reelwig .5s ease-in-out infinite; }
+  .reelh.wiggle .crank { animation: crankwig .5s ease-in-out infinite; }
+  .reelh.spin .crank { animation: crankspin .35s linear infinite; }
+  @keyframes reelwig { 0%,100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.25) rotate(-10deg); } }
+  @keyframes crankwig { 0%,100% { transform: rotate(-40deg); } 50% { transform: rotate(40deg); } }
+  @keyframes crankspin { to { transform: rotate(360deg); } }
+  .bigfish { position: absolute; z-index: 4; pointer-events: none; animation: bigin .55s cubic-bezier(.3,1.6,.5,1) forwards, bigwig 1s .55s ease-in-out infinite; }
+  .bigfish .fish { position: static; will-change: auto; transform: none !important; opacity: 1 !important; width: 100% !important; height: 100% !important; }
+  .bigfish.bye { animation: bigout .4s ease-in forwards; }
+  @keyframes bigin { from { transform: scale(.4); } to { transform: scale(var(--s)); } }
+  @keyframes bigwig { 0%,100% { transform: scale(var(--s)) rotate(-5deg); } 50% { transform: scale(var(--s)) rotate(5deg); } }
+  @keyframes bigout { from { transform: scale(var(--s)); opacity: 1; } to { transform: scale(.2); opacity: 0; } }
+  .drop { position: absolute; z-index: 5; font-size: 30px; line-height: 1; pointer-events: none; translate: -50% -50%; animation: drop 1s ease-out forwards; }
+  @keyframes drop { from { transform: translate(0, 0) scale(.5); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(1.1); opacity: 0; } }
   .rodsvg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 2; }
   .rodsvg .bob { animation: bobfloat 1.6s ease-in-out infinite; transform-box: fill-box; }
   @keyframes bobfloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
@@ -582,11 +597,12 @@
 
   // speak(text, then): reads text aloud, then calls `then` when finished.
   // A newer speak() or a screen change cancels the pending `then`.
-  let speakSeq = 0;
+  let speakSeq = 0, talking = false, talkedAt = 0;
   function speak(text, then) {
     const seq = ++speakSeq;
     let done = false, timer;
-    const finish = () => { if (done) return; done = true; clearTimeout(timer); if (then && seq === speakSeq) then(); };
+    talking = true;
+    const finish = () => { if (done) return; done = true; clearTimeout(timer); if (seq === speakSeq) { talking = false; talkedAt = Date.now(); } if (then && seq === speakSeq) then(); };
     if (!soundOn || !('speechSynthesis' in window)) { if (then) setTimeout(finish, 50); return; }
     // Phone browsers can get the voice stuck: speaking right after cancel() is sometimes dropped, the voice can be left
     // paused after the screen locks, and an utterance that gets garbage-collected never finishes. So: keep a reference,
@@ -600,7 +616,7 @@
       u.onend = finish; u.onerror = finish;
       return u;
     };
-    if (then) timer = setTimeout(finish, 2500 + text.length * 120);   // fallback if onend never fires
+    timer = setTimeout(finish, 2500 + text.length * 120);   // fallback if onend never fires
     const go = (retry) => {
       if (seq !== speakSeq) return;
       const u = currentUtterance = make();
@@ -612,7 +628,7 @@
     if (busy) setTimeout(() => go(true), 60); else go(true);
   }
   let currentUtterance = null;
-  function hush() { speakSeq++; if ('speechSynthesis' in window) speechSynthesis.cancel(); stopAnimal(); }
+  function hush() { speakSeq++; talking = false; if ('speechSynthesis' in window) speechSynthesis.cancel(); stopAnimal(); }
 
   // Real animal recordings live in sounds/<name>.mp3. If one is missing, the sound is spoken instead.
   const SOUND_VERSION = 4; // bump when a sound file changes
@@ -637,11 +653,19 @@
   // After a right answer: let the voice (and animal sound) finish, then move on.
   // Keys don't talk over it, and a safety timer moves on if the speech gets cut off.
   let cheering = false;
+  // Is the game in the middle of something (talking, cheering, a fish on the hook, food in the air)? The play-time
+  // limit waits for a quiet moment, so it never cuts a word, a count or a catch in half. A game marks a moving part
+  // with stillGoing(ms); talking and cheering count by themselves.
+  let busyUntil = 0;
+  const stillGoing = ms => { busyUntil = Math.max(busyUntil, Date.now() + ms); };
+  let timeUpHook = null;   // a game can set this to wrap up something the kid would otherwise have to finish
+  // (a short pause after talking still counts, since counting and quizzes say the next thing right after)
+  const gameBusy = () => talking || cheering || Date.now() < busyUntil || Date.now() - talkedAt < 900;
   function thenNext(start, maxMs, setT, next) {
     cheering = true;
     let moved = false;
     const gen = screenGen;   // if the child has left this screen, don't come back to it
-    const go = () => { if (moved || gen !== screenGen) return; moved = true; cheering = false; next(); };
+    const go = () => { if (moved || gen !== screenGen) return; moved = true; cheering = false; if (timeEnding) { endPlayTime(); return; } next(); };
     setT(setTimeout(go, maxMs));
     start(() => { if (!moved) setT(setTimeout(go, 700)); });
   }
@@ -751,7 +775,7 @@
   // A screen can set keyHandler(key) to use keys its own way (return true if it used the key).
   let keyHandler = null;
   addEventListener('keydown', e => {
-    if (modal || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (modal || timeEnding || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     if (e.target.tagName === 'INPUT') return;
     const k = e.key.length === 1 ? e.key.toUpperCase() : e.key;
     if ([' ', 'Backspace', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End', "'", '/'].includes(k)) e.preventDefault();
@@ -914,7 +938,8 @@
   let cleanup = null;
   let screenGen = 0;
   function screen(theme, ...kids) {
-    screenGen++;
+    if (timeEnding && theme !== 'home') { endPlayTime(); return; }   // time is up: no new round
+    screenGen++; timeUpHook = null;
     if (cleanup) { cleanup(); cleanup = null; }
     currentTopic = null; keyHandler = null; closeSpot();
     hush(); cheering = false; if (activeNudge) activeNudge.stop();
@@ -924,6 +949,7 @@
     if (theme === 'home') nav = null;
     document.body.classList.toggle('ingame', !!nav || theme !== 'home');
     renderModes();
+    if (timeEnding) document.body.classList.add('ending');   // setTheme resets the body's classes
     app.innerHTML = ''; app.append(...kids); window.scrollTo(0, 0);
   }
 
@@ -1093,33 +1119,60 @@
       const rod = h('div', { html: `<svg class="rodsvg"><path class="rod" d="M44 40 Q ${tip.x * 0.6} ${tip.y + 4} ${tip.x} ${tip.y}" stroke="#8d5524" stroke-width="5" stroke-linecap="round" fill="none"/>
         <line class="fline" x1="${tip.x}" y1="${tip.y}" x2="${tip.x}" y2="${water}" stroke="#495057" stroke-width="1.8"/>
         <g><g class="bob"><circle cx="${tip.x}" cy="${water + 2}" r="9" fill="#fff" stroke="#3b2f63" stroke-width="2"/><path d="M${tip.x - 9} ${water + 2} a9 9 0 0 1 18 0z" fill="#fa5252"/></g></g></svg>` }).firstChild;
-      sea.append(h('div', { class: 'dock' }), kid, rod);
+      // the reel handle by the kid: it wiggles when a fish bites and spins while reeling
+      const reelEl = h('div', { class: 'reelh', html: '<svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="15" fill="#ffd43b" stroke="#3b2f63" stroke-width="3"/><circle cx="20" cy="20" r="4" fill="#3b2f63"/><g class="crank"><line x1="20" y1="20" x2="20" y2="4" stroke="#3b2f63" stroke-width="4" stroke-linecap="round"/><circle cx="20" cy="4" r="4.5" fill="#fa5252" stroke="#3b2f63" stroke-width="2"/></g></svg>' });
+      sea.append(h('div', { class: 'dock' }), kid, rod, reelEl);
       const rodPath = rod.querySelector('.rod'), fline = rod.querySelector('.fline'), bob = rod.querySelector('.bob');
       let bx = tip.x, by = water;   // where the bobber floats
-      // Reel in a caught fish: the line drops onto it, then pulls it up out of the water to the rod.
-      const reel = f => {
+      // Reel in a caught fish, in tugs: it comes closer, wriggles back a little, comes closer again, then pops out of the
+      // water with a splash (about 2.5 s). landed() runs when it reaches the dock.
+      const REEL = [[0, 0], [600, .34], [850, .27], [1400, .64], [1650, .57], [2250, 1]];
+      const reelAt = t => { for (let i = 1; i < REEL.length; i++) if (t <= REEL[i][0]) { const [t0, p0] = REEL[i - 1], [t1, p1] = REEL[i], k = (t - t0) / (t1 - t0); return p0 + (p1 - p0) * k * k * (3 - 2 * k); } return 1; };
+      const reel = (f, landed) => {
         const fw = f.el.offsetWidth, fh = f.el.offsetHeight, sx = f.x, sy = f.cy;
         // the hook goes in the fish's mouth: the front of the fish, on the side it swims toward
         const mx = f.dir * fw * 0.43, my = fh * 0.06;
-        const ex = tip.x - fw / 2 - mx * Math.cos(20 * Math.PI / 180), ey = tip.y + 26, t0 = performance.now();
-        kid.classList.add('happy'); bob.style.display = 'none';
+        const ex = tip.x - fw / 2 - mx * Math.cos(20 * Math.PI / 180), ey = tip.y + 26;
+        kid.classList.add('happy'); bob.style.display = 'none'; reelEl.classList.remove('wiggle'); reelEl.classList.add('spin');
+        let vt = 0, last = performance.now(), popped = false, clickAt = 0;
         const anim = now => {
           if (gen !== screenGen) return;
-          const t = now - t0, k = Math.max(0, Math.min(1, (t - 350) / 900)), e = 1 - Math.pow(1 - k, 3);
-          const x = sx + (ex - sx) * e, y = sy + (ey - sy) * e - Math.sin(k * Math.PI) * 30;
-          const rot = -f.dir * 20 * e + (t > 1250 ? Math.sin(t / 55) * 10 : 0);   // nose tips up toward the rod
-          f.el.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg)`;
+          vt += Math.min(50, now - last); last = now;
+          const t = vt, e = reelAt(t), lk = Math.min(1, t / 300);
+          if (t - clickAt > 95) { clickAt = t; tone([1300 + Math.random() * 300], 0.018); }   // the reel clicks
+          const tug = e < 1 ? Math.sin(t / 45) * 7 * (1 - e) : 0;
+          const x = sx + (ex - sx) * e, y = sy + (ey - sy) * e - Math.sin(e * Math.PI) * 24;
+          const rot = -f.dir * 20 * e + Math.sin(t / 55) * 10;   // wriggling, nose tipping up toward the rod
+          f.el.style.transform = `translate(${x + tug}px, ${y}px) rotate(${rot}deg)`;
+          if (!popped && y + fh / 2 < water + 6) { popped = true; splash(x + fw / 2, water + 4, true); splash(x + fw / 2 - 18, water + 2); tone([500, 700], 0.05); }
           const ra = rot * Math.PI / 180;
-          const hx = x + fw / 2 + mx * Math.cos(ra) - my * Math.sin(ra), hy = y + fh / 2 + mx * Math.sin(ra) + my * Math.cos(ra), lk = Math.min(1, t / 350);
-          const bend = Math.sin(Math.min(1, t / 700) * Math.PI / 2) * (1 - e * 0.6) * 22;   // the rod bends while it pulls
+          const hx = x + tug + fw / 2 + mx * Math.cos(ra) - my * Math.sin(ra), hy = y + fh / 2 + mx * Math.sin(ra) + my * Math.cos(ra);
+          const bend = (1 - e * 0.7) * (18 + Math.sin(t / 70) * 6);   // the rod bends and shakes while it pulls
           const tx = tip.x, ty = tip.y + bend;
           rodPath.setAttribute('d', `M44 40 Q ${tip.x * 0.6} ${tip.y + 4 + bend * 0.4} ${tx} ${ty}`);
           fline.setAttribute('x1', tx); fline.setAttribute('y1', ty);
           fline.setAttribute('x2', bx + (hx - bx) * lk); fline.setAttribute('y2', by + (hy - by) * lk);
-          if (t > 1900) f.el.style.opacity = Math.max(0, 1 - (t - 1900) / 500);
-          if (t < 2400) requestAnimationFrame(anim);
+          if (t < REEL[REEL.length - 1][0]) return requestAnimationFrame(anim);
+          reelEl.classList.remove('spin');
+          rodPath.setAttribute('d', `M44 40 Q ${tip.x * 0.6} ${tip.y + 4} ${tip.x} ${tip.y}`);
+          fline.setAttribute('x1', tip.x); fline.setAttribute('y1', tip.y);
+          landed();
         };
         requestAnimationFrame(anim);
+      };
+      // The reward: the caught fish grows big in the middle of the water with a wiggle and splashes, then shrinks away.
+      const showBig = f => {
+        const big = f.el.cloneNode(true);
+        big.classList.remove('caught', 'glow'); big.removeAttribute('style'); big.style.cssText = f.el.style.cssText.replace(/transform:[^;]*;?|opacity:[^;]*;?/g, '');
+        const fw = f.el.offsetWidth, fh = f.el.offsetHeight, sc = Math.min(W * 0.7 / fw, (H + 40) * 0.62 / fh, 3.2);
+        const wrap = h('div', { class: 'bigfish', style: `left:${W / 2 - fw / 2}px;top:${(H + 40) / 2 - fh / 2}px;width:${fw}px;height:${fh}px;--s:${sc}` }, big);
+        f.el.style.opacity = '0'; sea.append(wrap);
+        for (let i = 0; i < 7; i++) {
+          const a = i / 7 * Math.PI * 2, r = fw * sc * 0.45;
+          sea.append(Object.assign(h('div', { class: 'drop', style: `left:${W / 2}px;top:${(H + 40) / 2}px;--dx:${Math.cos(a) * r}px;--dy:${Math.sin(a) * r * 0.6}px` }, '💧'), {}));
+        }
+        setTimeout(() => sea.querySelectorAll('.drop').forEach(d => d.remove()), 1100);
+        return () => wrap.classList.add('bye');
       };
       const badge = Math.round(size * 0.56);
       let locked = false, missed = false, targetEl, busy = null, castN = 0;
@@ -1164,20 +1217,36 @@
         };
         requestAnimationFrame(fly);
       };
+      // One tap does it all: when the right fish bites (a splash, the fish tugs, the rod bends, the reel handle wiggles),
+      // it starts reeling in by itself a moment later. Taps meanwhile do nothing.
       const bite = f => {
         locked = true; nudge.stop(); f.mode = 'hooked';
         bob.classList.remove('nibble'); bob.classList.add('dunk'); splash(bx, by, true); tone([260, 200], 0.09);
         if (!missed && !nudge.helped) adjustSkill(key, true);
-        const auto = setTimeout(() => reelIn(f), 4000);   // if no one taps, it reels in by itself
-        hooked = () => { clearTimeout(auto); reelIn(f); };
+        reelEl.classList.add('wiggle');
+        const t0 = performance.now(), bendRod = now => {   // the rod bends and jerks while the fish pulls
+          if (gen !== screenGen || f.caught) return;
+          const bend = 12 + Math.sin((now - t0) / 60) * 6, ty = tip.y + bend;
+          rodPath.setAttribute('d', `M44 40 Q ${tip.x * 0.6} ${tip.y + 4 + bend * 0.4} ${tip.x} ${ty}`);
+          fline.setAttribute('x1', tip.x); fline.setAttribute('y1', ty);
+          requestAnimationFrame(bendRod);
+        };
+        requestAnimationFrame(bendRod);
+        setTimeout(() => { if (gen === screenGen) splash(bx + 12, by); }, 350);
+        stillGoing(4000);
+        setTimeout(() => { if (gen === screenGen) reelIn(f); }, 700);
       };
-      let hooked = null;
       const reelIn = f => {
-        if (f.caught) return; hooked = null;
-        f.caught = true; f.el.classList.add('caught'); f.x = f.x; reel(f);
-        yay(); cheer();
-        if (t.cheerPlay) thenNext(done => t.cheerPlay(it, done), 9000, setT, next);
-        else sayThenNext(t.after(it), setT, next);
+        if (f.caught) return;
+        reelEl.classList.remove('wiggle');
+        f.caught = true; f.el.classList.add('caught'); f.x = f.x; stillGoing(2700);
+        // the chime and the big fish come when it lands, not when the reeling starts; no confetti here, the fish is the prize
+        reel(f, () => {
+          yay(); const bye = showBig(f);
+          const after = () => { bye(); setT(setTimeout(next, 420)); };
+          if (t.cheerPlay) thenNext(done => t.cheerPlay(it, done), 9000, setT, after);
+          else sayThenNext(t.after(it), setT, after);
+        });
       };
       // an empty line comes back to the rod, ready for the next cast
       const reelBack = then => {
@@ -1214,7 +1283,6 @@
       };
       sea.addEventListener('pointerdown', e => {
         e.preventDefault();
-        if (hooked) return hooked();
         if (locked || busy) return;
         const r = sea.getBoundingClientRect();
         cast(e.clientX - r.left - 4, e.clientY - r.top - 4);
@@ -1235,7 +1303,8 @@
             else { f.x += (gx - f.x) / d * sp; f.cy += (gy - f.cy) / d * sp; }
           } else if (f.mode === 'nibble' || f.mode === 'hooked' || f.mode === 'shake') {
             const sh = f.mode === 'shake';
-            f.el.style.transform = `translate(${f.x + Math.sin(f.ph * (f.mode === 'hooked' ? 40 : sh ? 30 : 14)) * (sh ? 6 : 3)}px, ${f.cy}px)` + (sh ? ` rotate(${Math.sin(f.ph * 30) * 12}deg)` : '');
+            const hk = f.mode === 'hooked';   // a hooked fish tugs hard on the line
+            f.el.style.transform = `translate(${f.x + Math.sin(f.ph * (hk ? 32 : sh ? 30 : 14)) * (sh ? 6 : hk ? 9 : 3)}px, ${f.cy + (hk ? Math.sin(f.ph * 19) * 5 : 0)}px)` + (sh || hk ? ` rotate(${Math.sin(f.ph * (hk ? 24 : 30)) * (hk ? 9 : 12)}deg)` : '');
             continue;
           } else {
             if (f.mode === 'flee') { f.fleeT = (f.fleeT || 0) + dt; if (f.fleeT > 1.2) { f.mode = null; f.fleeT = 0; } }
@@ -1909,21 +1978,20 @@
   ];
   function animalArt(name, emoji, cls) { return h('div', { class: cls }, animalPic(name, emoji)); }
   const nextFeed = bagOf(FEEDS);
-  let feedNow = null;
-  function feedAnimals(n) {
-    let timer;
+  // No number to pick: the animal just asks, any number from 1 to 20. A wrong "All done" quietly makes the next numbers
+  // smaller; two right in a row quietly widen them again. Nothing on screen or in the voice says it got easier.
+  const FEED_RANGE = [[1, 3], [1, 5], [1, 8], [1, 12], [1, 20]];
+  let feedLast = 0, feedLvl = 4, feedStreak = 0;
+  function feedAnimals(more) {
+    if (!more) { feedLvl = 4; feedStreak = 0; }
+    const [lo, hi] = FEED_RANGE[feedLvl];
+    let n; do n = lo + Math.floor(Math.random() * (hi - lo + 1)); while (n === feedLast && hi > lo);
+    if (hi >= 15 && feedLast !== 15 && Math.random() < 0.15) n = 15;   // 15 is special here (its plate turns blue), so it comes up a bit more often
+    feedLast = n;
+    const f = nextFeed();
+    const word = k => k === 1 ? f.one : f.many;
+    let timer, eaten = 0, done = false, busy = false, firstTry = true, flying = 0, wantDone = false, tapped = 0;
     const setT = t => { clearTimeout(timer); timer = t; };
-    if (!n) {
-      const f = feedNow = nextFeed();
-      screen('numbers', h('h2', {}, 'Feed the Animals'),
-        h('div', { class: 'feedpick' }, animalArt(f.animal, f.emoji, 'feedanimal small'), h('span', { class: 'feedfood' }, f.food)),
-        h('p', { class: 'sub' }, `How many ${f.many}?`),
-        h('div', { class: 'countpick' }, Array.from({ length: 20 }, (_, i) => h('button', { onclick: () => feedAnimals(i + 1) }, String(i + 1)))));
-      speak(`The ${f.animal.toLowerCase()} is hungry! How many ${f.many}?`);
-      return;
-    }
-    const f = feedNow, word = k => k === 1 ? f.one : f.many;
-    let eaten = 0, done = false, busy = false;
     const gen0 = screenGen + 1, screenAlive = () => screenGen === gen0;
     const counter = h('div', { class: 'counter feedcount' }, '0');
     const animal = animalArt(f.animal, f.emoji, 'feedanimal');
@@ -1935,50 +2003,75 @@
       dragOrTap(el, () => eat(el), (x, y, gx, gy) => inside(animal, gx, gy, 30) || inside(animal, x, y, 30) ? (eat(el, true, [gx, gy]), true) : false);
       pile.append(el); return el;
     };
-    for (let i = 0; i < Math.min(n + 3, 23); i++) addFood();
+    // A random few left over (never the same "always 3 extra"), so feeding until a set number is left doesn't work.
+    const extra = 1 + Math.floor(Math.random() * Math.min(5, n + 1));
+    for (let i = 0; i < Math.min(n + extra, 24); i++) addFood();
     // The kid decides when the animal has had enough: only then do we check, so feeding one too many is a real choice.
     const doneBtn = h('button', { class: 'feeddone', onclick: () => allDone() }, '✅ All done!');
     screen('numbers', h('h2', {}, 'Feed the Animals'), h('div', { class: 'feedstage' }, bubble, animal, counter), pile, doneBtn);
     cleanup = () => clearTimeout(timer);
-    speak(`Feed me ${n} ${word(n)}! Press All done when I have ${n}.`);
+    speak(`Feed me ${n} ${word(n)}!`);
     const setCount = k => { eaten = k; counter.textContent = k; counter.classList.remove('pop'); void counter.offsetWidth; counter.classList.add('pop'); };
-    // a piece of food flies in an arc from (x0, y0) to (x1, y1); then() runs when it lands
+    // A piece of food flies in a high arc from (x0, y0) to (x1, y1), big and solid the whole way; then() runs when it lands.
+    // (It used to fade from the moment it left, so it was half see-through mid-air and nearly gone by the mouth.)
     const flyFood = (x0, y0, x1, y1, px, then, back) => {
+      stillGoing(back ? 800 : 1050);
+      px = Math.max(px, 56);
       const fly = h('div', { class: 'foodfly', style: `left:${x0 - px / 2}px;top:${y0 - px / 2}px;font-size:${px * 0.8}px;width:${px}px;height:${px}px` }, f.food);
       document.body.append(fly);
-      const dx = x1 - x0, dy = y1 - y0, lift = -Math.max(60, Math.abs(dx) * 0.4);
+      const dx = x1 - x0, dy = y1 - y0, lift = -Math.max(110, Math.abs(dx) * 0.5, Math.abs(dy) * 0.35);
+      // a point on the arc, t from 0 to 1 (a curve, not two straight lines)
+      const at = t => `translate(${dx * t}px, ${dy * t + lift * 4 * t * (1 - t)}px)`;
       const a = fly.animate(back
-        ? [{ transform: 'translate(0,0) scale(.4) rotate(0)' }, { transform: `translate(${dx / 2}px, ${dy / 2 + lift}px) scale(1) rotate(270deg)` }, { transform: `translate(${dx}px, ${dy}px) scale(1) rotate(540deg)` }]
-        : [{ transform: 'translate(0,0) scale(1)' }, { transform: `translate(${dx / 2}px, ${dy / 2 + lift}px) scale(1.15)`, offset: 0.5 }, { transform: `translate(${dx}px, ${dy}px) scale(.85)`, offset: 0.85 }, { transform: `translate(${dx}px, ${dy}px) scale(.2)`, opacity: 0 }],
-        { duration: back ? 650 : 560, easing: 'ease-in-out', fill: 'forwards' });
+        ? [{ transform: `${at(0)} scale(.4) rotate(0)` }, { transform: `${at(.5)} scale(1.1) rotate(270deg)` }, { transform: `${at(1)} scale(1) rotate(540deg)` }]
+        : [{ transform: `${at(0)} scale(1)`, opacity: 1 },
+           { transform: `${at(.08)} scale(1.25) rotate(-10deg)`, opacity: 1, offset: .08 },
+           { transform: `${at(.3)} scale(1.35) rotate(8deg)`, opacity: 1, offset: .3 },
+           { transform: `${at(.55)} scale(1.3) rotate(-6deg)`, opacity: 1, offset: .55 },
+           { transform: `${at(.8)} scale(1.1) rotate(4deg)`, opacity: 1, offset: .8 },
+           { transform: `${at(1)} scale(.9)`, opacity: 1, offset: .92 },
+           { transform: `${at(1)} scale(.3)`, opacity: 0 }],
+        { duration: back ? 700 : 950, easing: back ? 'ease-in-out' : 'linear', fill: 'forwards' });
       a.onfinish = () => { fly.remove(); then(); };
     };
     const mouth = () => { const r = animal.getBoundingClientRect(); return [r.left + r.width * 0.5, r.top + r.height * 0.42]; };
+    // A tapped piece leaves its place (its plate stays behind, empty, so the others do not move; tapping it does nothing) and flies to the mouth.
+    const empty = el => { el.classList.add('gone'); el.textContent = ''; el.removeAttribute('role'); el.setAttribute('aria-hidden', 'true'); };
     function eat(el, dropped, at) {
-      if (!el.isConnected || done || busy) return;
+      if (el.classList.contains('gone') || done || busy) return;
       const r = el.getBoundingClientRect(), [mx, my] = mouth();
       const [x0, y0] = dropped && at ? at : [r.left + r.width / 2, r.top + r.height / 2];
-      el.remove(); tone([700], 0.04);
-      // it flies to the mouth; when it lands the animal chomps and the number goes up (quick taps each count once)
+      empty(el); tone([700], 0.04); flying++;
+      if (++tapped === 15 && n === 15) el.classList.add('blue');   // asked for 15: the 15th plate turns blue
+      // when it lands the animal chomps and the number goes up (quick taps each count once)
       flyFood(x0, y0, mx, my, r.height || 60, () => {
         if (!screenAlive()) return;
+        flying--;
         animal.classList.remove('chomp', 'dance', 'burp'); void animal.offsetWidth;
         setCount(eaten + 1);
         animal.classList.add('chomp'); tone([330, 250], 0.06);
         speak(String(eaten));
+        if (!flying && wantDone) { wantDone = false; setT(setTimeout(allDone, 350)); }
       });
     }
     function allDone() {
       if (done || busy) return;
+      if (flying) { wantDone = true; return; }   // pressed while food is still in the air: check once it lands
+      const right = eaten === n;
+      if (firstTry) {
+        firstTry = false;
+        if (right) { if (++feedStreak >= 2 && feedLvl < 4) { feedLvl++; feedStreak = 0; } }
+        else { feedLvl = Math.max(0, feedLvl - 1); feedStreak = 0; }
+      }
       animal.classList.remove('chomp', 'dance', 'burp'); void animal.offsetWidth;
-      if (eaten === n) {
+      if (right) {
         done = true;
         animal.classList.add('dance'); yay(); cheer();
         speak(`Yum! ${n} ${word(n)}! Thank you!`);
         // Now the kid can hear it counted as often as they like, and moves on when they're ready
-        const row = h('div', { class: 'countrow' }, Array.from({ length: n }, () => h('span', {}, f.food)));
+        const row = h('div', { class: 'countrow', style: n > 10 ? 'font-size:clamp(26px, 6.5vw, 42px)' : '' }, Array.from({ length: n }, (_, i) => h('span', { class: n === 15 && i === 14 ? 'blue' : '' }, f.food)));
         const countBtn = h('button', { class: 'feeddone countme', onclick: () => countWithMe() }, '🔊 Count with me');
-        const nextBtn = h('button', { class: 'feeddone feednext', onclick: () => feedAnimals() }, 'Next animal ▶');
+        const nextBtn = h('button', { class: 'feeddone feednext', onclick: () => feedAnimals(true) }, 'Next animal ▶');
         pile.replaceWith(row); doneBtn.replaceWith(h('div', { class: 'feedbtns' }, countBtn, nextBtn));
         let countGen = 0;
         function countWithMe() {
@@ -1999,14 +2092,25 @@
       } else tooMany();
     }
     function tooMany() {
-      // a burp, "Too many!", and the extra ones fly back out to the pile one by one, counting down
+      // A burp, "Too many!", and food flies back out to the plates one by one, counting down. It brings up the extras
+      // and a few more (1 to 3), so it always ends up short and the kid counts up again: pressing All done straight
+      // after a burp is never right.
       busy = true;
+      const target = Math.max(0, n - 1 - Math.floor(Math.random() * 3));
       animal.classList.add('burp'); tone([150, 110, 90], 0.12);
-      speak(`Burp! Too many! I only wanted ${n}.`);
+      speak('Burp! Too many!');
       const spitOne = () => {
         if (!screenAlive()) return;
-        if (eaten <= n) { busy = false; animal.classList.remove('burp'); return; }
-        const to = addFood(), b = to.getBoundingClientRect(), [mx, my] = mouth();
+        if (eaten <= target) {
+          busy = false; animal.classList.remove('burp');
+          speak(`Oops! Now I have ${eaten}. I want ${n}!`);
+          return;
+        }
+        // it goes back onto an empty plate (or a new one if there is none); the 15th one goes back onto the blue plate
+        tapped = eaten - 1;
+        let to = (eaten === 15 && pile.querySelector('.food.blue')) || pile.querySelector('.food.gone:not(.blue)');
+        if (to) { to.classList.remove('gone', 'blue'); to.textContent = f.food; to.setAttribute('role', 'button'); to.removeAttribute('aria-hidden'); } else to = addFood();
+        const b = to.getBoundingClientRect(), [mx, my] = mouth();
         to.style.visibility = 'hidden';
         setCount(eaten - 1);
         flyFood(mx, my, b.left + b.width / 2, b.top + b.height / 2, b.height, () => { to.style.visibility = ''; spitOne(); }, true);
@@ -2195,7 +2299,9 @@
   const timerEl = document.getElementById('timer');
   let timerEnd = +(localStorage.getItem('ll_timer_end') || 0);
   let locked = localStorage.getItem('ll_locked') === '1';
-  let warned = false, modal = null;
+  let warned = false, modal = null, timeEnding = 0, quietAt = 0;
+  // how long the end of play time waits for the game to finish what it's doing (a count to 20 takes about 25 s)
+  const END_WAIT_MS = 30000;
   const fmt = ms => { const sec = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; };
 
   function closeModal() { if (modal) { modal.remove(); modal = null; } if (locked) showLock(); }
@@ -2206,11 +2312,11 @@
   }
 
   function setTimer(minutes) {
-    timerEnd = Date.now() + minutes * 60000; warned = minutes <= 1;
+    timerEnd = Date.now() + minutes * 60000; warned = minutes <= 1; timeEnding = 0; document.body.classList.remove('ending');
     localStorage.setItem('ll_timer_end', timerEnd);
     unlock(); tick();
   }
-  function stopTimer() { timerEnd = 0; localStorage.removeItem('ll_timer_end'); tick(); }
+  function stopTimer() { timeEnding = 0; document.body.classList.remove('ending'); timerEnd = 0; localStorage.removeItem('ll_timer_end'); tick(); }
   function unlock() { locked = false; localStorage.removeItem('ll_locked'); }
 
   function tick() {
@@ -2218,16 +2324,38 @@
     if (!timerEnd) { timerEl.classList.add('hidden'); return; }
     const left = timerEnd - Date.now();
     if (left <= 0) {
-      timerEnd = 0; localStorage.removeItem('ll_timer_end');
-      locked = true; localStorage.setItem('ll_locked', '1');
-      timerEl.classList.add('hidden');
-      if (!modal) showLock();
+      // Time is up, but whatever the kid is in the middle of finishes first (reeling in the fish and hearing its letter,
+      // counting to the end), for up to END_WAIT_MS. No new round starts meanwhile. Then the game closes.
+      timerEl.textContent = '⏳ 0:00';
+      if (!timeEnding) {
+        // taps and keys stop working, so the kid can't start anything new or stretch the time
+        timeEnding = Date.now(); quietAt = 0; document.body.classList.add('ending');
+        if (timeUpHook) { const f = timeUpHook; timeUpHook = null; f(); }   // e.g. a fish on the hook reels itself in
+        waitToEnd();
+      }
       return;
     }
     timerEl.classList.remove('hidden');
     timerEl.classList.toggle('low', left <= 60000);
     timerEl.textContent = '⏳ ' + fmt(left);
-    if (left <= 60000 && !warned) { warned = true; speak('One more minute!'); }
+    // the warning waits for a quiet moment, so it never cuts off the game's own talking or counting
+    if (left <= 60000 && !warned && !gameBusy() && !modal) { warned = true; speak('One more minute!'); }
+  }
+  // checks often while ending, and closes after the game has been quiet for a moment (gaps between counted numbers are shorter)
+  function waitToEnd() {
+    if (!timeEnding) return;
+    const now = Date.now();
+    if (gameBusy()) quietAt = 0; else if (!quietAt) quietAt = now;
+    if ((quietAt && now - quietAt >= 800) || now - timeEnding >= END_WAIT_MS) { endPlayTime(); return; }
+    setTimeout(waitToEnd, 200);
+  }
+  function endPlayTime() {
+    if (!timeEnding) return;
+    timeEnding = 0; busyUntil = 0; document.body.classList.remove('ending');
+    timerEnd = 0; localStorage.removeItem('ll_timer_end');
+    locked = true; localStorage.setItem('ll_locked', '1');
+    timerEl.classList.add('hidden');
+    if (!modal) showLock();   // a grown-up's open panel stays; the lock shows when it closes
   }
 
   function showLock() {
@@ -2290,7 +2418,7 @@
       h('div', { class: 'pbtns' }, [5, 10, 15, 20, 30, 45, 60].map(m => h('button', { class: 'pbtn', onclick: () => start(m) }, `${m} min`))),
       h('div', { class: 'pbtns' }, custom, h('button', { class: 'pbtn main', onclick: () => start(Math.min(240, Math.round(+custom.value))) }, 'Start')),
       h('div', { class: 'pbtns' },
-        timerEnd ? h('button', { class: 'pbtn', onclick: () => { timerEnd += 5 * 60000; localStorage.setItem('ll_timer_end', timerEnd); warned = false; tick(); refresh(); } }, '+5 minutes') : null,
+        timerEnd ? h('button', { class: 'pbtn', onclick: () => { timerEnd = Math.max(timerEnd, Date.now()) + 5 * 60000; timeEnding = 0; document.body.classList.remove('ending'); localStorage.setItem('ll_timer_end', timerEnd); warned = false; tick(); refresh(); } }, '+5 minutes') : null,
         (timerEnd || locked) ? h('button', { class: 'pbtn warn', onclick: () => { stopTimer(); unlock(); done(); } }, locked ? 'Unlock, no limit' : 'Stop timer') : null,
         h('button', { class: 'pbtn', onclick: done }, 'Close')),
       voiceChooser(),
