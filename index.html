@@ -317,13 +317,10 @@
   .hunt .obj.found { animation: huntfound .5s ease-in-out 3; filter: drop-shadow(0 0 6px #ffd400); }
   @keyframes huntfound { 50% { transform: scale(1.15); } }
   /* Feed the Animals */
-  .feedpick { display: flex; justify-content: center; align-items: flex-end; gap: 6px; margin: 4px 0; }
-  .feedfood { font-size: clamp(40px, 10vw, 60px); animation: floaty 2.4s ease-in-out infinite; }
   .feedstage { position: relative; display: flex; flex-direction: column; align-items: center; margin: 0 auto 8px; width: fit-content; }
   .feedask { background: #fff; border: 3px solid var(--ink); border-radius: 22px; padding: 4px 16px; font: bold clamp(20px, 5vw, 28px) "Baloo 2", "Comic Sans MS", sans-serif; margin-bottom: 6px; position: relative; }
   .feedask::after { content: ""; position: absolute; left: 50%; bottom: -12px; margin-left: -8px; border: 8px solid transparent; border-top-color: var(--ink); }
   .feedanimal { width: clamp(150px, 26vh, 260px); height: clamp(150px, 26vh, 260px); font-size: clamp(120px, 21vh, 210px); line-height: 1; display: flex; align-items: center; justify-content: center; }
-  .feedanimal.small { width: clamp(110px, 18vh, 170px); height: clamp(110px, 18vh, 170px); font-size: clamp(90px, 15vh, 140px); }
   .feedanimal.chomp { animation: chomp .35s ease-in-out; }
   .feedanimal.dance { animation: dance .5s ease-in-out 5; }
   .feedanimal.burp { animation: burp .6s ease-in-out; }
@@ -334,12 +331,17 @@
   .feedcount.pop { animation: cardpop .35s; }
   .foodpile { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(6px, 2vw, 14px); max-width: 680px; margin: 0 auto; }
   .food { font-size: calc(var(--fs) * .8); width: var(--fs); height: var(--fs); line-height: var(--fs); text-align: center; cursor: grab; touch-action: none;
-          background: rgba(255,255,255,.6); border-radius: 50%; }
+          border-radius: 50%; background: radial-gradient(circle, #fff 56%, #efe9ff 58%, #efe9ff 62%, #fff 64%);
+          box-shadow: inset 0 0 0 3px #d9ccff, 0 3px 0 rgba(59,47,99,.15); }   /* each piece sits on its own plate */
   .feeddone { display: block; margin: 14px auto 0; font: bold clamp(22px, 5.5vw, 30px) "Baloo 2", "Comic Sans MS", sans-serif; color: #fff; background: #12b886;
               border: 4px solid var(--ink); border-radius: 26px; box-shadow: 0 5px 0 var(--ink); padding: 8px 28px; cursor: pointer; }
   .feeddone:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
   .feeddone:disabled { opacity: .5; }
-  .foodfly { position: fixed; z-index: 20; pointer-events: none; line-height: 1; display: flex; align-items: center; justify-content: center; }
+  .food.blue, .countrow span.blue { background: radial-gradient(circle, #a5d8ff 56%, #74c0fc 58%, #74c0fc 62%, #a5d8ff 64%); box-shadow: inset 0 0 0 3px #339af0, 0 3px 0 rgba(59,47,99,.15); border-radius: 50%; }
+  .countrow span.blue { padding: 0 .08em; }
+  .food.gone { pointer-events: none; cursor: default; }   /* the plate stays, empty, in its place, so the rest stay put */
+  .foodfly { position: fixed; z-index: 20; pointer-events: none; line-height: 1; display: flex; align-items: center; justify-content: center;
+             filter: drop-shadow(0 6px 6px rgba(59,47,99,.35)); will-change: transform; }
   .countrow { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 680px; margin: 0 auto; font-size: clamp(34px, 8vw, 54px); }
   .countrow span { display: inline-block; opacity: .55; transition: opacity .2s; }
   .countrow span.lit { opacity: 1; animation: litbounce .45s ease-out; }
@@ -349,10 +351,6 @@
   .countme { background: #7950f2; }
   .feednext { background: #ff922b; }
   /* Count It */
-  .countpick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; max-width: 460px; margin: 10px auto; }
-  .countpick button { font: bold clamp(24px, 6.5vw, 34px) "Baloo 2", "Comic Sans MS", sans-serif; color: var(--ink); background: #fff; border: 4px solid var(--ink);
-                      border-radius: 18px; box-shadow: 0 4px 0 var(--ink); padding: 6px 0; cursor: pointer; }
-  .countpick button.def { background: #ffe066; }
   .countgo { display: block; margin: 14px auto 0; font: bold clamp(24px, 6vw, 32px) "Baloo 2", "Comic Sans MS", sans-serif; color: #fff; background: #7950f2;
              border: 4px solid var(--ink); border-radius: 22px; box-shadow: 0 5px 0 var(--ink); padding: 8px 26px; cursor: pointer; }
   .counter { text-align: center; font: bold clamp(56px, 16vw, 96px) "Baloo 2", "Comic Sans MS", sans-serif; line-height: 1; color: #7950f2; min-height: 1em; }
@@ -1879,21 +1877,20 @@
   ];
   function animalArt(name, emoji, cls) { return h('div', { class: cls }, animalPic(name, emoji)); }
   const nextFeed = bagOf(FEEDS);
-  let feedNow = null;
-  function feedAnimals(n) {
-    let timer;
+  // No number to pick: the animal just asks, any number from 1 to 20. A wrong "All done" quietly makes the next numbers
+  // smaller; two right in a row quietly widen them again. Nothing on screen or in the voice says it got easier.
+  const FEED_RANGE = [[1, 3], [1, 5], [1, 8], [1, 12], [1, 20]];
+  let feedLast = 0, feedLvl = 4, feedStreak = 0;
+  function feedAnimals(more) {
+    if (!more) { feedLvl = 4; feedStreak = 0; }
+    const [lo, hi] = FEED_RANGE[feedLvl];
+    let n; do n = lo + Math.floor(Math.random() * (hi - lo + 1)); while (n === feedLast && hi > lo);
+    if (hi >= 15 && feedLast !== 15 && Math.random() < 0.15) n = 15;   // 15 is special here (its plate turns blue), so it comes up a bit more often
+    feedLast = n;
+    const f = nextFeed();
+    const word = k => k === 1 ? f.one : f.many;
+    let timer, eaten = 0, done = false, busy = false, firstTry = true, flying = 0, wantDone = false, tapped = 0;
     const setT = t => { clearTimeout(timer); timer = t; };
-    if (!n) {
-      const f = feedNow = nextFeed();
-      screen('numbers', h('h2', {}, 'Feed the Animals'),
-        h('div', { class: 'feedpick' }, animalArt(f.animal, f.emoji, 'feedanimal small'), h('span', { class: 'feedfood' }, f.food)),
-        h('p', { class: 'sub' }, `How many ${f.many}?`),
-        h('div', { class: 'countpick' }, Array.from({ length: 20 }, (_, i) => h('button', { onclick: () => feedAnimals(i + 1) }, String(i + 1)))));
-      speak(`The ${f.animal.toLowerCase()} is hungry! How many ${f.many}?`);
-      return;
-    }
-    const f = feedNow, word = k => k === 1 ? f.one : f.many;
-    let eaten = 0, done = false, busy = false;
     const gen0 = screenGen + 1, screenAlive = () => screenGen === gen0;
     const counter = h('div', { class: 'counter feedcount' }, '0');
     const animal = animalArt(f.animal, f.emoji, 'feedanimal');
@@ -1905,50 +1902,74 @@
       dragOrTap(el, () => eat(el), (x, y, gx, gy) => inside(animal, gx, gy, 30) || inside(animal, x, y, 30) ? (eat(el, true, [gx, gy]), true) : false);
       pile.append(el); return el;
     };
-    for (let i = 0; i < Math.min(n + 3, 23); i++) addFood();
+    // A random few left over (never the same "always 3 extra"), so feeding until a set number is left doesn't work.
+    const extra = 1 + Math.floor(Math.random() * Math.min(5, n + 1));
+    for (let i = 0; i < Math.min(n + extra, 24); i++) addFood();
     // The kid decides when the animal has had enough: only then do we check, so feeding one too many is a real choice.
     const doneBtn = h('button', { class: 'feeddone', onclick: () => allDone() }, '✅ All done!');
     screen('numbers', h('h2', {}, 'Feed the Animals'), h('div', { class: 'feedstage' }, bubble, animal, counter), pile, doneBtn);
     cleanup = () => clearTimeout(timer);
-    speak(`Feed me ${n} ${word(n)}! Press All done when I have ${n}.`);
+    speak(`Feed me ${n} ${word(n)}!`);
     const setCount = k => { eaten = k; counter.textContent = k; counter.classList.remove('pop'); void counter.offsetWidth; counter.classList.add('pop'); };
-    // a piece of food flies in an arc from (x0, y0) to (x1, y1); then() runs when it lands
+    // A piece of food flies in a high arc from (x0, y0) to (x1, y1), big and solid the whole way; then() runs when it lands.
+    // (It used to fade from the moment it left, so it was half see-through mid-air and nearly gone by the mouth.)
     const flyFood = (x0, y0, x1, y1, px, then, back) => {
+      px = Math.max(px, 56);
       const fly = h('div', { class: 'foodfly', style: `left:${x0 - px / 2}px;top:${y0 - px / 2}px;font-size:${px * 0.8}px;width:${px}px;height:${px}px` }, f.food);
       document.body.append(fly);
-      const dx = x1 - x0, dy = y1 - y0, lift = -Math.max(60, Math.abs(dx) * 0.4);
+      const dx = x1 - x0, dy = y1 - y0, lift = -Math.max(110, Math.abs(dx) * 0.5, Math.abs(dy) * 0.35);
+      // a point on the arc, t from 0 to 1 (a curve, not two straight lines)
+      const at = t => `translate(${dx * t}px, ${dy * t + lift * 4 * t * (1 - t)}px)`;
       const a = fly.animate(back
-        ? [{ transform: 'translate(0,0) scale(.4) rotate(0)' }, { transform: `translate(${dx / 2}px, ${dy / 2 + lift}px) scale(1) rotate(270deg)` }, { transform: `translate(${dx}px, ${dy}px) scale(1) rotate(540deg)` }]
-        : [{ transform: 'translate(0,0) scale(1)' }, { transform: `translate(${dx / 2}px, ${dy / 2 + lift}px) scale(1.15)`, offset: 0.5 }, { transform: `translate(${dx}px, ${dy}px) scale(.85)`, offset: 0.85 }, { transform: `translate(${dx}px, ${dy}px) scale(.2)`, opacity: 0 }],
-        { duration: back ? 650 : 560, easing: 'ease-in-out', fill: 'forwards' });
+        ? [{ transform: `${at(0)} scale(.4) rotate(0)` }, { transform: `${at(.5)} scale(1.1) rotate(270deg)` }, { transform: `${at(1)} scale(1) rotate(540deg)` }]
+        : [{ transform: `${at(0)} scale(1)`, opacity: 1 },
+           { transform: `${at(.08)} scale(1.25) rotate(-10deg)`, opacity: 1, offset: .08 },
+           { transform: `${at(.3)} scale(1.35) rotate(8deg)`, opacity: 1, offset: .3 },
+           { transform: `${at(.55)} scale(1.3) rotate(-6deg)`, opacity: 1, offset: .55 },
+           { transform: `${at(.8)} scale(1.1) rotate(4deg)`, opacity: 1, offset: .8 },
+           { transform: `${at(1)} scale(.9)`, opacity: 1, offset: .92 },
+           { transform: `${at(1)} scale(.3)`, opacity: 0 }],
+        { duration: back ? 700 : 950, easing: back ? 'ease-in-out' : 'linear', fill: 'forwards' });
       a.onfinish = () => { fly.remove(); then(); };
     };
     const mouth = () => { const r = animal.getBoundingClientRect(); return [r.left + r.width * 0.5, r.top + r.height * 0.42]; };
+    // A tapped piece leaves its place (its plate stays behind, empty, so the others do not move; tapping it does nothing) and flies to the mouth.
+    const empty = el => { el.classList.add('gone'); el.textContent = ''; el.removeAttribute('role'); el.setAttribute('aria-hidden', 'true'); };
     function eat(el, dropped, at) {
-      if (!el.isConnected || done || busy) return;
+      if (el.classList.contains('gone') || done || busy) return;
       const r = el.getBoundingClientRect(), [mx, my] = mouth();
       const [x0, y0] = dropped && at ? at : [r.left + r.width / 2, r.top + r.height / 2];
-      el.remove(); tone([700], 0.04);
-      // it flies to the mouth; when it lands the animal chomps and the number goes up (quick taps each count once)
+      empty(el); tone([700], 0.04); flying++;
+      if (++tapped === 15 && n === 15) el.classList.add('blue');   // asked for 15: the 15th plate turns blue
+      // when it lands the animal chomps and the number goes up (quick taps each count once)
       flyFood(x0, y0, mx, my, r.height || 60, () => {
         if (!screenAlive()) return;
+        flying--;
         animal.classList.remove('chomp', 'dance', 'burp'); void animal.offsetWidth;
         setCount(eaten + 1);
         animal.classList.add('chomp'); tone([330, 250], 0.06);
         speak(String(eaten));
+        if (!flying && wantDone) { wantDone = false; setT(setTimeout(allDone, 350)); }
       });
     }
     function allDone() {
       if (done || busy) return;
+      if (flying) { wantDone = true; return; }   // pressed while food is still in the air: check once it lands
+      const right = eaten === n;
+      if (firstTry) {
+        firstTry = false;
+        if (right) { if (++feedStreak >= 2 && feedLvl < 4) { feedLvl++; feedStreak = 0; } }
+        else { feedLvl = Math.max(0, feedLvl - 1); feedStreak = 0; }
+      }
       animal.classList.remove('chomp', 'dance', 'burp'); void animal.offsetWidth;
-      if (eaten === n) {
+      if (right) {
         done = true;
         animal.classList.add('dance'); yay(); cheer();
         speak(`Yum! ${n} ${word(n)}! Thank you!`);
         // Now the kid can hear it counted as often as they like, and moves on when they're ready
-        const row = h('div', { class: 'countrow' }, Array.from({ length: n }, () => h('span', {}, f.food)));
+        const row = h('div', { class: 'countrow', style: n > 10 ? 'font-size:clamp(26px, 6.5vw, 42px)' : '' }, Array.from({ length: n }, (_, i) => h('span', { class: n === 15 && i === 14 ? 'blue' : '' }, f.food)));
         const countBtn = h('button', { class: 'feeddone countme', onclick: () => countWithMe() }, '🔊 Count with me');
-        const nextBtn = h('button', { class: 'feeddone feednext', onclick: () => feedAnimals() }, 'Next animal ▶');
+        const nextBtn = h('button', { class: 'feeddone feednext', onclick: () => feedAnimals(true) }, 'Next animal ▶');
         pile.replaceWith(row); doneBtn.replaceWith(h('div', { class: 'feedbtns' }, countBtn, nextBtn));
         let countGen = 0;
         function countWithMe() {
@@ -1969,14 +1990,25 @@
       } else tooMany();
     }
     function tooMany() {
-      // a burp, "Too many!", and the extra ones fly back out to the pile one by one, counting down
+      // A burp, "Too many!", and food flies back out to the plates one by one, counting down. It brings up the extras
+      // and a few more (1 to 3), so it always ends up short and the kid counts up again: pressing All done straight
+      // after a burp is never right.
       busy = true;
+      const target = Math.max(0, n - 1 - Math.floor(Math.random() * 3));
       animal.classList.add('burp'); tone([150, 110, 90], 0.12);
-      speak(`Burp! Too many! I only wanted ${n}.`);
+      speak('Burp! Too many!');
       const spitOne = () => {
         if (!screenAlive()) return;
-        if (eaten <= n) { busy = false; animal.classList.remove('burp'); return; }
-        const to = addFood(), b = to.getBoundingClientRect(), [mx, my] = mouth();
+        if (eaten <= target) {
+          busy = false; animal.classList.remove('burp');
+          speak(`Oops! Now I have ${eaten}. I want ${n}!`);
+          return;
+        }
+        // it goes back onto an empty plate (or a new one if there is none); the 15th one goes back onto the blue plate
+        tapped = eaten - 1;
+        let to = (eaten === 15 && pile.querySelector('.food.blue')) || pile.querySelector('.food.gone:not(.blue)');
+        if (to) { to.classList.remove('gone', 'blue'); to.textContent = f.food; to.setAttribute('role', 'button'); to.removeAttribute('aria-hidden'); } else to = addFood();
+        const b = to.getBoundingClientRect(), [mx, my] = mouth();
         to.style.visibility = 'hidden';
         setCount(eaten - 1);
         flyFood(mx, my, b.left + b.width / 2, b.top + b.height / 2, b.height, () => { to.style.visibility = ''; spitOne(); }, true);
