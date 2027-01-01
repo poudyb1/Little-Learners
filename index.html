@@ -39,6 +39,17 @@
   header h1 { font-size: clamp(20px, 5vw, 32px); letter-spacing: 1px; white-space: nowrap; }
   header h1 .l1 { color: #ff6b6b; } header h1 .l2 { color: #4dabf7; }
   header > div { display: flex; align-items: center; gap: 6px; }
+  /* Inside a game the title gives way to the topic's modes */
+  body.ingame header h1 { display: none; }
+  .modes { display: none; flex: 1; justify-content: center; gap: 6px; min-width: 0; }
+  body.ingame .modes { display: flex; }
+  .mbtn { font: inherit; font-weight: bold; font-size: 17px; display: flex; align-items: center; gap: 4px; background: #fff; color: var(--ink);
+          border: 3px solid var(--ink); border-radius: 14px; padding: 1px 10px; cursor: pointer; white-space: nowrap; box-shadow: 0 3px 0 var(--ink); }
+  .mbtn .mi { font-size: 22px; line-height: 1.2; }
+  .mbtn.on { background: #7950f2; color: #fff; transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+  .mbtn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+  @media (max-width: 620px) { .mbtn .ml { display: none; } .mbtn { padding: 1px 8px; } }
+  @media (max-width: 380px) { .modes { gap: 4px; } .mbtn { padding: 0 5px; border-width: 2px; } .mbtn .mi { font-size: 20px; } }
   .hbtn { font: inherit; font-size: 22px; background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 2px 10px; cursor: pointer; }
   #stars, #timer { font-size: 20px; font-weight: bold; }
   #timer { background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 0 8px; }
@@ -123,6 +134,7 @@
   .playbar { gap: 16px; flex-wrap: wrap; }
   /* The game buttons stay pinned under the top bar, so kids never scroll back up to switch games */
   .playbar, .tabs { position: sticky; top: var(--hh, 60px); z-index: 2; padding: 8px 6px; margin-left: -18px; margin-right: -18px; transition: padding .2s; }
+  .playbar { position: static; }   /* the mode bar in the top bar does the pinned job now */
   body.scrolled .playbar, body.scrolled .tabs { background: rgba(255,255,255,.82); backdrop-filter: blur(6px); box-shadow: 0 4px 10px rgba(0,0,0,.08); border-radius: 0 0 22px 22px; }
   body.scrolled .playbtn { font-size: clamp(17px, 4.4vw, 22px); padding: 8px 18px; box-shadow: 0 4px 0 rgba(0,0,0,.22); animation: none; }
   body.scrolled .tab { font-size: 16px; padding: 5px 12px; }
@@ -444,6 +456,7 @@
 <header>
   <button class="hbtn" id="homeBtn" aria-label="Home">🏠</button>
   <h1><span class="l1">Little</span> <span class="l2">Learners</span></h1>
+  <nav id="modes" class="modes" aria-label="Games"></nav>
   <div><span id="timer" class="hidden"></span><button class="hbtn" id="soundBtn" aria-label="Sound on or off">🔊</button><button class="hbtn" id="parentBtn" aria-label="Parent corner">👪</button></div>
 </header>
 <main id="app"></main>
@@ -584,12 +597,12 @@
 
   // speak(text, then): reads text aloud, then calls `then` when finished.
   // A newer speak() or a screen change cancels the pending `then`.
-  let speakSeq = 0, talking = false;
+  let speakSeq = 0, talking = false, talkedAt = 0;
   function speak(text, then) {
     const seq = ++speakSeq;
     let done = false, timer;
     talking = true;
-    const finish = () => { if (done) return; done = true; clearTimeout(timer); if (seq === speakSeq) talking = false; if (then && seq === speakSeq) then(); };
+    const finish = () => { if (done) return; done = true; clearTimeout(timer); if (seq === speakSeq) { talking = false; talkedAt = Date.now(); } if (then && seq === speakSeq) then(); };
     if (!soundOn || !('speechSynthesis' in window)) { if (then) setTimeout(finish, 50); return; }
     // Phone browsers can get the voice stuck: speaking right after cancel() is sometimes dropped, the voice can be left
     // paused after the screen locks, and an utterance that gets garbage-collected never finishes. So: keep a reference,
@@ -646,7 +659,8 @@
   let busyUntil = 0;
   const stillGoing = ms => { busyUntil = Math.max(busyUntil, Date.now() + ms); };
   let timeUpHook = null;   // a game can set this to wrap up something the kid would otherwise have to finish
-  const gameBusy = () => talking || cheering || Date.now() < busyUntil;
+  // (a short pause after talking still counts, since counting and quizzes say the next thing right after)
+  const gameBusy = () => talking || cheering || Date.now() < busyUntil || Date.now() - talkedAt < 900;
   function thenNext(start, maxMs, setT, next) {
     cheering = true;
     let moved = false;
@@ -932,6 +946,9 @@
     document.getElementById('cheer').innerHTML = '';
     document.querySelectorAll('.confetti, .ghost, .alive').forEach(c => c.remove());
     setTheme(theme);
+    if (theme === 'home') nav = null;
+    document.body.classList.toggle('ingame', !!nav || theme !== 'home');
+    renderModes();
     if (timeEnding) document.body.classList.add('ending');   // setTheme resets the body's classes
     app.innerHTML = ''; app.append(...kids); window.scrollTo(0, 0);
   }
@@ -950,7 +967,7 @@
           h('span', { class: 'pics' }, t.pics.map(p => h('span', {}, p))),
           h('span', { class: 'name' }, t.title),
           h('span', { class: 'desc' }, t.desc))),
-        EXTRA_GAMES.map(g => h('button', { class: 'tile', style: `background:${g.color}`, onclick: g.open },
+        EXTRA_GAMES.map(g => h('button', { class: 'tile', style: `background:${g.color}`, onclick: () => { nav = null; g.open(); } },
           h('span', { class: 'pics' }, g.pics.map(p => h('span', {}, p))),
           h('span', { class: 'name' }, g.title),
           h('span', { class: 'desc' }, g.desc)))),
@@ -958,24 +975,42 @@
     );
   }
 
-  // One tap from home: cards to tap and hear, with big Quiz and Fishing buttons on top.
+  // ---------- Mode bar ----------
+  // Inside a topic, its modes (cards and games) sit in the top bar on every screen, in place of the title, so a kid
+  // can always switch games or go back to the cards without going home. MODES lists them; nav says which is on.
+  // A new game adds itself here: [id, icon, short label, big-button label, color, start].
+  const MODES = {
+    abc: () => [['quiz', '🎮', 'Quiz', '🎮 Quiz', TOPICS.abc.color, () => TOPICS.abc.quiz ? TOPICS.abc.quiz() : quiz('abc')], ['fishing', '🎣', 'Fishing', '🎣 Fishing', '#ff6b9a', () => catchGame('abc')]],
+    numbers: () => [['quiz', '🎮', 'Quiz', '🎮 Quiz', TOPICS.numbers.color, () => TOPICS.numbers.quiz()], ['feed', '🍌', 'Feed', '🍌 Feed the Animals', '#7950f2', () => feedAnimals()],
+      ['fishing', '🎣', 'Fishing', '🎣 Fishing', '#ff6b9a', () => catchGame('numbers')]],
+    colors: () => [['quiz', '🎮', 'Quiz', '🎮 Quiz', TOPICS.colors.color, () => TOPICS.colors.quiz ? TOPICS.colors.quiz() : quiz('colors')], ['fishing', '🎣', 'Fishing', '🎣 Fishing', '#ff6b9a', () => catchGame('colors')]],
+    shapes: () => [['quiz', '🎮', 'Quiz', '🎮 Quiz', TOPICS.shapes.color, () => TOPICS.shapes.quiz ? TOPICS.shapes.quiz() : quiz('shapes')],
+      ['sorter', '🧩', 'Sorter', '🧩 Shape Sorter', '#ff6b9a', () => shapeSorter()], ['hunt', '🔍', 'Hunt', '🔍 Shape Hunt', '#20c997', () => shapeHunt()]],
+    animals: () => [['quiz', '🎮', 'Quiz', '🎮 Quiz', TOPICS.animals.color, () => TOPICS.animals.quiz ? TOPICS.animals.quiz() : quiz('animals')], ['homes', '🏡', 'Homes', '🏡 Animal Homes', '#ff6b9a', () => animalHomes()]],
+    spelling: () => [['build', '🫧', 'Build', '', '', () => buildWord()], ['read', '👀', 'Read', '', '', () => readIt()], ['quiz', '🎮', 'Quiz', '', '', () => spellQuiz()]]
+  };
+  let nav = null;   // { topic, mode } while inside a topic; null on home and in the extra games
+  const modesOf = key => (!TOPICS[key] || TOPICS[key].spelling ? [] : [['cards', TOPICS[key].pics[0], 'Cards', '', '', () => topic(key)]]).concat(MODES[key] ? MODES[key]() : []);
+  const startMode = (key, m) => { nav = { topic: key, mode: m[0] }; m[5](); };
+  function renderModes() {
+    const bar = document.getElementById('modes');
+    bar.innerHTML = '';
+    if (!nav) return;
+    modesOf(nav.topic).forEach(m => bar.append(h('button', { class: 'mbtn' + (m[0] === nav.mode ? ' on' : ''), 'aria-label': m[2], onclick: () => startMode(nav.topic, m) },
+      h('span', { class: 'mi' }, m[1]), h('span', { class: 'ml' }, m[2]))));
+  }
+
+  // One tap from home: cards to tap and hear, with big buttons for its games on top (also in the mode bar).
   let currentTopic = null;
   function topic(key) {
     const t = TOPICS[key];
     const cards = {};
+    nav = { topic: key, mode: 'cards' };
     screen(key,
       h('h2', {}, t.title),
       h('p', { class: 'sub' }, t.hint),
-      h('div', { class: 'playbar' },
-        h('button', { class: 'playbtn', style: `background:${t.color}`, onclick: () => t.quiz ? t.quiz() : quiz(key) }, '🎮 Quiz'),
-        key === 'numbers' ? h('button', { class: 'playbtn', style: 'background:#7950f2', onclick: () => feedAnimals() }, '🍌 Feed the Animals') : '',
-        key === 'animals'
-          ? h('button', { class: 'playbtn', style: 'background:#ff6b9a', onclick: () => animalHomes() }, '🏡 Animal Homes')
-          : key === 'shapes'
-          ? h('span', { style: 'display:contents' },
-              h('button', { class: 'playbtn', style: 'background:#ff6b9a', onclick: () => shapeSorter() }, '🧩 Shape Sorter'),
-              h('button', { class: 'playbtn', style: 'background:#20c997', onclick: () => shapeHunt() }, '🔍 Shape Hunt'))
-          : h('button', { class: 'playbtn', style: 'background:#ff6b9a', onclick: () => catchGame(key) }, '🎣 Fishing')),
+      h('div', { class: 'playbar' }, MODES[key]().map(m =>
+        h('button', { class: 'playbtn', style: `background:${m[4]}`, onclick: () => startMode(key, m) }, m[3]))),
       h('div', { class: t.bigCards ? 'grid big' : 'grid' }, t.items.map(it => {
         const c = h('div', { class: 'card', role: 'button', onclick: () => tapCard(it, c) }, t.learnCard(it));
         cards[it.id] = c;
@@ -1349,13 +1384,9 @@
 
   // ---------- Spelling: Build-a-Word, Read It, Quiz ----------
   // None of these end after a few words: kids keep going as long as they like. Words get longer as the hidden level rises.
-  const SPELL_MODES = [['build', '🫧 Build-a-Word'], ['read', '👀 Read It'], ['quiz', '🎮 Quiz']];
   function spellScreen(mode, ...kids) {
-    screen('spelling',
-      h('h2', {}, 'Spelling'),
-      h('div', { class: 'tabs' }, SPELL_MODES.map(([m, label]) =>
-        h('button', { class: 'tab' + (m === mode ? ' on' : ''), onclick: () => ({ build: buildWord, read: readIt, quiz: spellQuiz })[m]() }, label))),
-      ...kids);
+    nav = { topic: 'spelling', mode };   // its modes are in the top bar, like every topic
+    screen('spelling', h('h2', {}, ({ build: 'Build-a-Word', read: 'Read It', quiz: 'Spelling Quiz' })[mode]), ...kids);
   }
   // word pool for the current hidden level: 3 letters only at first, longer words mixed in later
   const spellPool = () => { const lvl = levelOf('spelling'); return lvl < 2 ? WORDS3 : lvl < 3 ? WORDS3.concat(WORDS_LONG.filter(w => w.word.length === 4)) : WORDS; };
@@ -1774,7 +1805,7 @@
         for (let i = 0; i < 25 && size > 120; i++) {
           setSize(size);
           const bottom = Math.max(board.getBoundingClientRect().bottom, tray.getBoundingClientRect().bottom) + scrollY;
-          if (bottom <= innerHeight - 8) break;
+          if (bottom <= innerHeight - 20) break;   // room for the page's bottom padding
           size *= 0.93;
         }
       };
