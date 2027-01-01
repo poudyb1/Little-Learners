@@ -11,7 +11,7 @@ A free browser game for young kids to learn ABCs, numbers and counting, animals 
 - Works on phones, tablets and computers. Turn the sound on.
 - One file, `index.html`, plus animal sounds in `sounds/` and animal photos in `animals/`. No installs or build step.
 - Spelling has Build-a-Word (tap letter bubbles; letters that can't make a word pop away), Read It and Quiz, with 80 three-letter picture words.
-- Opposites has Switch (tap a picture and it turns into its opposite: up and down, day and night, big and small, full and empty, open and closed, hot and cold, black and white, happy and sad) and Robot Quiz (the robot does one thing, the kid taps the opposite and the robot acts it out).
+- Opposites has Switch (tap a picture and it turns into its opposite: up and down, day and night, big and small, full and empty, open and closed, hot and cold, black and white, happy and sad; arrows go to the next or previous one) and Robot Quiz (the robot does one thing, the kid taps the opposite and the robot acts it out).
 - More games: Mix Colors (drag two of five paints into a bowl: red, yellow, blue, white and black; each paint pours in, and new colors join the paints at the top to mix again, following real paint mixing), Shape Builder (fit shapes into an outline to build a tree, ice cream, house, car, rocket, boat, fish, sun or snowman) and Dot Connect (tap 1, 2, 3 to draw one of 12 pictures, some with curves; every picture comes up once before any repeats).
 - Difficulty adjusts quietly as kids play; no scores are shown.
 
